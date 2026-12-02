@@ -1,0 +1,42 @@
+name: Publicar los cuatro paquetes verificados de 9.2.31
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publicar-verificada-9.2.31.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Comprobar la procedencia de los paquetes
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          tested=75356ed5ced0f8cea552e6bbb07c78b8023fa4fd
+          git diff --exit-code "$tested" HEAD -- . ':(exclude).github/workflows/publicar-verificada-9.2.31.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/46903280714/jobs" |
+            jq -e --arg sha "$tested" '[.jobs[] | select(.name == "windows" or .name == "linux" or .name == "manuals" or .name == "mac (macos-15-intel, amd64, Intel)")] | length == 4 and all(.[]; .conclusion == "success" and .head_sha == $sha)'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46903280714
+          path: ${{ runner.temp }}/cine-artifacts
+      - name: Incorporar el ZIP público probado en un Mac ARM
+        run: |
+          set -euo pipefail
+          package=Selector_Cine_365_Mac_Apple_Silicon_9.2.31.zip
+          target="$RUNNER_TEMP/cine-artifacts/Mac_Apple_Silicon"
+          mkdir -p "$target"
+          git fetch origin 42f23f4e9a50e1650e8b97983737b182cefa54b9
+          git show "42f23f4e9a50e1650e8b97983737b182cefa54b9:verificacion/$package" > "$target/$package"
+          echo "d01c9a638724f5b429d5b187c5c9623086f56ed80a82eace6bca83e3bfa12b79  $target/$package" | sha256sum -c -
+      - name: Publicar tras verificar versiones, archivos y sumas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ROOT: ${{ runner.temp }}/cine-artifacts
+        run: bash scripts/publish_desktop_9_2_31.sh
