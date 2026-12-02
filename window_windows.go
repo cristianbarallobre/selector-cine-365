@@ -33,6 +33,7 @@ const (
 	wmSetFocus              = 0x0007
 	wmAppNavigate           = 0x8021
 	wmAppCloseResult        = 0x8022
+	wmDraftReady            = 0x8023
 	wsOverlappedWindow      = 0x00CF0000
 	wsClipChildren          = 0x02000000
 	wsClipSiblings          = 0x04000000
@@ -117,6 +118,8 @@ type nativeWindow struct {
 	webMessageToken     uint64
 	ready               bool
 	closing             bool
+	drafts              chan string
+	draftReplies        chan string
 	closeTimer          *time.Timer
 	closeAttempt        uintptr
 	closeDetail         string
@@ -353,11 +356,11 @@ func webMessageReceived(_ unsafe.Pointer, sender, args unsafe.Pointer) uintptr {
 	}
 	message := webviewString(args, 5, uiDraftLimit+256)
 	if strings.HasPrefix(message,"cine-draft:"){
-		ack:=nativeDraftMessage(filepath.Dir(getSavePath()),message)
-		if ack!=""{
-			value:=utf16Ptr(ack)
-			invokeCOM(w.webview,33,ptr(unsafe.Pointer(value)))
-			runtime.KeepAlive(value)
+		select {
+		case w.drafts <- message:
+		default:
+			// An unacknowledged revision stays pending in the renderer.
+			diagnosticEvent("WARN","recuperacion","cola de borradores ocupada")
 		}
 		return sOK
 	}
@@ -620,11 +623,47 @@ func nativeWindowLoop(url, profile string) error {
 		procDestroyWindow.Call(hwnd)
 		return fmt.Errorf("WebView2 no puede iniciarse (HRESULT 0x%08X). Instala Microsoft Edge WebView2 Runtime desde https://developer.microsoft.com/microsoft-edge/webview2/", uint32(hr))
 	}
+	// Preserve draft order without doing JSON validation, fsync or file replacement on the COM thread.
+	w.drafts = make(chan string, 2)
+	w.draftReplies = make(chan string, 4)
+	threadID, _, _ := kernel32DLL.NewProc("GetCurrentThreadId").Call()
+	postThreadMessage := user32DLL.NewProc("PostThreadMessageW")
+	done := make(chan struct{})
+	stopReplies := make(chan struct{})
+	go func() {
+		defer close(done)
+		dir := filepath.Dir(getSavePath())
+		for message := range w.drafts {
+			ack := nativeDraftMessage(dir, message)
+			if ack == "" { continue }
+			select {
+			case w.draftReplies <- ack: postThreadMessage.Call(threadID, wmDraftReady, 0, 0)
+			case <-stopReplies:
+			}
+		}
+	}()
+	defer func() {
+		close(stopReplies)
+		close(w.drafts)
+		select { case <-done: case <-time.After(3*time.Second): diagnosticEvent("WARN","recuperacion","borrador pendiente al cerrar") }
+	}()
 	var msg winMsg
 	for {
 		ret, _, _ := procGetMessage.Call(ptr(unsafe.Pointer(&msg)), 0, 0, 0)
 		if ret == 0 || int32(ret) == -1 {
 			break
+		}
+		if msg.Hwnd == 0 && msg.Message == wmDraftReady {
+			select {
+			case ack := <-w.draftReplies:
+				if w.webview != nil && w.hwnd != 0 && webviewString(w.webview, 4, len(w.url)) == w.url {
+					value := utf16Ptr(ack)
+					invokeCOM(w.webview,33,ptr(unsafe.Pointer(value)))
+					runtime.KeepAlive(value)
+				}
+			default:
+			}
+			continue
 		}
 		procTranslateMessage.Call(ptr(unsafe.Pointer(&msg)))
 		procDispatchMessage.Call(ptr(unsafe.Pointer(&msg)))

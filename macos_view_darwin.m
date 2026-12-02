@@ -12,6 +12,7 @@ extern char *cine_store_draft(char *message);
 @property(retain) NSURL *appURL;
 @property(retain) NSMapTable *downloads;
 @property(retain) WKWebView *appView;
+@property NSUInteger pendingDrafts;
 @property BOOL preparingClose;
 @property BOOL closeApproved;
 @end
@@ -26,14 +27,25 @@ extern char *cine_store_draft(char *message);
     if ([message.name isEqualToString:@"cineDiagnostics"]) {
         if (event.length <= 128) cine_log_ui_event((char *)[event UTF8String]);
     } else if ([message.name isEqualToString:@"cineDraft"] && [event lengthOfBytesUsingEncoding:NSUTF8StringEncoding] <= 64 * 1024 * 1024 + 256) {
+        if (self.pendingDrafts >= 3) return; // No acknowledgement until a revision is durable.
+        self.pendingDrafts++;
+        static dispatch_queue_t draftQueue;
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{ draftQueue = dispatch_queue_create("es.selectorcine.drafts", DISPATCH_QUEUE_SERIAL); });
+        WKWebView *view = message.webView;
+        dispatch_async(draftQueue, ^{ @autoreleasepool {
         char *ack = cine_store_draft((char *)[event UTF8String]);
+        dispatch_async(dispatch_get_main_queue(), ^{
+        self.pendingDrafts--;
         if (ack) {
             NSString *reply = [NSString stringWithUTF8String:ack];
             free(ack);
             // Reply consists solely of validated ASCII protocol fields.
             NSString *script = [NSString stringWithFormat:@"window.cineDraftAck?.('%@')", reply];
-            [message.webView evaluateJavaScript:script completionHandler:nil];
+            if (view.window && [view.URL isEqual:self.appURL]) [view evaluateJavaScript:script completionHandler:nil];
         }
+        });
+        }});
     }
 }
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
