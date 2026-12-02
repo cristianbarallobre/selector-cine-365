@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Executable,[int]$DuracionMs=0)
+param([Parameter(Mandatory)][string]$Executable,[int]$DuracionMs=0,[switch]$ObservadorInterno)
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetTempPath()) ('cine-fichas-'+[guid]::NewGuid())
 $loader=Join-Path $env:APPDATA 'AtlasDelCine/webview2/WebView2Loader.dll'
@@ -27,8 +27,20 @@ try{
  }
  if(!$ready){throw 'El perfil temporal no terminó el arranque'}
  $listener=Get-NetTCPConnection -OwningProcess $app.Id -State Listen | Where-Object LocalAddress -eq '127.0.0.1' | Select-Object -First 1
- node (Join-Path $PSScriptRoot 'auditoria-fichas-9.2.31.cjs') $port $DuracionMs $listener.LocalPort
- if($LASTEXITCODE){throw 'Falló la prueba de fichas'}
+ if ($ObservadorInterno) {
+  $marca=Join-Path $data 'mis_365_peliculas.txt'
+  $resultado=''
+  for($i=0;$i -lt 900 -and !$app.HasExited;$i++){
+   $resultado=[IO.File]::ReadAllText($marca)
+   if($resultado.StartsWith('AUDITORIA-FICHAS-')){break}
+   Start-Sleep -Milliseconds 100
+  }
+  if($resultado -ne 'AUDITORIA-FICHAS-150-OK'){throw 'La ventana no confirmó 150 fichas abiertas, la última visible y cero excepciones'}
+  Write-Output '150 ciclos confirmados por la ventana nativa'
+ } else {
+  node (Join-Path $PSScriptRoot 'auditoria-fichas-9.2.31.cjs') $port $DuracionMs $listener.LocalPort
+  if($LASTEXITCODE){throw 'Falló la prueba de fichas'}
+ }
  $child=Get-CimInstance Win32_Process -Filter "ParentProcessId=$($app.Id)" | Where-Object CommandLine -Match 'webview2-host' | Select-Object -First 1
  $hostApp=Get-Process -Id $child.ProcessId
  if(!$hostApp.CloseMainWindow() -or !$app.WaitForExit(20000) -or !$hostApp.HasExited){throw 'Persisten procesos de prueba'}

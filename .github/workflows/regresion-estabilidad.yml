@@ -30,8 +30,19 @@ jobs:
         run: ./scripts/auditoria-interrupcion-9.2.31.ps1 (Resolve-Path SelectorCinePrueba.exe).Path
       - name: Cerrar con una petición de escritura incompleta
         run: ./scripts/auditoria-peticion-pendiente-9.2.31.ps1 (Resolve-Path SelectorCinePrueba.exe).Path
-      - name: Navegar por fichas y cerrar la última ventana
-        run: ./scripts/auditoria-fichas-9.2.31.ps1 (Resolve-Path SelectorCinePrueba.exe).Path
+      - name: Navegar por 150 fichas en la ventana nativa sin depender del puerto DevTools
+        run: |
+          $src=Join-Path $env:RUNNER_TEMP 'cine-interfaz-prueba'
+          $zip=Join-Path $env:RUNNER_TEMP 'cine-interfaz-prueba.zip'
+          git archive -o $zip HEAD
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          Expand-Archive -LiteralPath $zip -DestinationPath $src
+          node scripts/auditoria-observador-9.2.31.cjs (Join-Path $src 'plantilla.html')
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          $exe=Join-Path $env:RUNNER_TEMP 'CineFichaPrueba.exe'
+          go build -C $src -trimpath -ldflags="-H windowsgui -s -w" -o $exe .
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          ./scripts/auditoria-fichas-9.2.31.ps1 $exe -ObservadorInterno
   almacenamiento-linux:
     runs-on: ubuntu-latest
     timeout-minutes: 8
