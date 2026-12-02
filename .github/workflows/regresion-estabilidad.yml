@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/regresion-estabilidad.yml]
+    paths: [.github/workflows/regresion-estabilidad.yml, 'scripts/auditoria-*']
   pull_request:
     paths:
       - '**.go'

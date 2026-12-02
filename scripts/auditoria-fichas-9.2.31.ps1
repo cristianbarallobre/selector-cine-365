@@ -19,7 +19,15 @@ $socket.Start();$port=$socket.LocalEndpoint.Port;$socket.Stop()
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
 $app=Start-Process -FilePath $Executable -PassThru
 try{
- node (Join-Path $PSScriptRoot 'auditoria-fichas-9.2.31.cjs') $port $DuracionMs
+ $log=Join-Path $data 'logs/diagnostico-motor.log'
+ $ready=$false
+ for($i=0;$i -lt 180 -and !$app.HasExited;$i++){
+  if((Test-Path $log) -and (Select-String -Quiet -Path $log -Pattern "pid=$($app.Id) INFO motor primer heartbeat")){$ready=$true;break}
+  Start-Sleep -Milliseconds 250
+ }
+ if(!$ready){throw 'El perfil temporal no terminó el arranque'}
+ $listener=Get-NetTCPConnection -OwningProcess $app.Id -State Listen | Where-Object LocalAddress -eq '127.0.0.1' | Select-Object -First 1
+ node (Join-Path $PSScriptRoot 'auditoria-fichas-9.2.31.cjs') $port $DuracionMs $listener.LocalPort
  if($LASTEXITCODE){throw 'Falló la prueba de fichas'}
  $child=Get-CimInstance Win32_Process -Filter "ParentProcessId=$($app.Id)" | Where-Object CommandLine -Match 'webview2-host' | Select-Object -First 1
  $hostApp=Get-Process -Id $child.ProcessId

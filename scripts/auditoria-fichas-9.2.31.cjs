@@ -1,12 +1,24 @@
 const {setTimeout:delay}=require('node:timers/promises');
 (async()=>{
  const port=Number(process.argv[2]);const duration=Math.max(0,Number(process.argv[3]||0));
- let target;
- for(let i=0;i<100&&!target;i++){
-  try {const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();target=pages.find(p=>p.type==='page' && /^http:\/\/127\.0\.0\.1:\d+\/$/.test(p.url));} catch {}
+ const http=require('node:http');
+ const expected='http://127.0.0.1:'+Number(process.argv[4])+'/';
+ let target,last='sin respuesta';
+ async function targets(){
+  return new Promise((resolve,reject)=>{
+   const req=http.get({hostname:'127.0.0.1',port,path:'/json/list',timeout:1500},res=>{
+    let body='';res.setEncoding('utf8');res.on('data',chunk=>{body+=chunk});
+    res.on('end',()=>{try{resolve(JSON.parse(body))}catch(e){reject(e)}});
+   });
+   req.on('timeout',()=>req.destroy(Error('timeout')));req.on('error',reject);
+  });
+ }
+ for(let i=0;i<200&&!target;i++){
+  try {const pages=await targets();last=pages.map(p=>p.type).join(',');target=pages.find(p=>p.webSocketDebuggerUrl && p.url===expected);}
+  catch(e){last=e.code||e.message;}
   if(!target)await delay(200);
  }
- if(!target)throw Error('Falta la ventana de prueba');
+ if(!target)throw Error('No se encontró la ventana del perfil temporal en CDP: '+last);
  const ws=new WebSocket(target.webSocketDebuggerUrl);
  await new Promise((ok,fail)=>{ws.onopen=ok;ws.onerror=fail});
  const pending=new Map();let seq=0,errors=0;
