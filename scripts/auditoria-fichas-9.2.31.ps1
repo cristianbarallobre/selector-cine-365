@@ -1,0 +1,28 @@
+param([Parameter(Mandatory)][string]$Executable,[int]$DuracionMs=0)
+$ErrorActionPreference='Stop'
+$root=Join-Path ([IO.Path]::GetTempPath()) ('cine-fichas-'+[guid]::NewGuid())
+$loader=Join-Path $env:APPDATA 'AtlasDelCine/webview2/WebView2Loader.dll'
+$env:APPDATA=Join-Path $root 'config'
+$env:LOCALAPPDATA=Join-Path $root 'cache'
+$data=Join-Path $env:APPDATA 'Selector_Cine_365'
+$cache=Join-Path $env:LOCALAPPDATA 'Selector_Cine_365/cache'
+New-Item -ItemType Directory -Force "$env:APPDATA/AtlasDelCine/webview2",$data,$cache | Out-Null
+if(Test-Path $loader){Copy-Item -LiteralPath $loader -Destination "$env:APPDATA/AtlasDelCine/webview2"}
+[IO.File]::WriteAllText("$data/mis_365_peliculas.txt","☐ 001. Auditoria (2001)")
+[IO.File]::WriteAllText("$data/identificaciones_tmdb.json",'{"auditoria|2001":123}')
+$now=[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+$record=@{data=@{id=123;title='Auditoria';release_date='2001-01-01';cast=@();genres=@()};meta_at=$now;extra_at=$now;providers_at=$now}
+$disk=@{version=1;items=@{'123'=$record};resolved=@{'auditoria|2001'=123}}
+[IO.File]::WriteAllText("$cache/tmdb_fichas_lab.json",($disk|ConvertTo-Json -Compress -Depth 10))
+$socket=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+$socket.Start();$port=$socket.LocalEndpoint.Port;$socket.Stop()
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
+$app=Start-Process -FilePath $Executable -PassThru
+try{
+ node (Join-Path $PSScriptRoot 'auditoria-fichas-9.2.31.cjs') $port $DuracionMs
+ if($LASTEXITCODE){throw 'Falló la prueba de fichas'}
+ $child=Get-CimInstance Win32_Process -Filter "ParentProcessId=$($app.Id)" | Where-Object CommandLine -Match 'webview2-host' | Select-Object -First 1
+ $hostApp=Get-Process -Id $child.ProcessId
+ if(!$hostApp.CloseMainWindow() -or !$app.WaitForExit(20000) -or !$hostApp.HasExited){throw 'Persisten procesos de prueba'}
+ Write-Output 'Cierre con ficha abierta verificado'
+}finally{if(!$app.HasExited){$app.Kill($true);$app.WaitForExit()};$app.Dispose()}

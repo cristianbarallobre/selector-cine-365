@@ -1,0 +1,9 @@
+# Verificación de estabilidad de escritorio 9.2.31
+
+El motor de Windows podía seguir activo cuando fallaba WebView2 y después se cerraba el navegador dedicado. Las pruebas provocan el fallo del host antes y después del primer heartbeat y comprueban desde el sistema operativo que desaparecen el motor y la ventana y que se libera el perfil. La prueba genérica de bloqueo utiliza procesos separados y cubre también la terminación abrupta del propietario.
+
+En Windows se probaron además tres interrupciones de un guardado seguidas de reapertura, el cierre con una petición HTTP incompleta y aperturas repetidas de una ficha en caché con una biblioteca sintética. En Linux, un volumen temporal de 2 MiB permitió provocar ENOSPC y EACCES, comparar byte por byte los archivos originales y repetir el guardado después de corregir las condiciones. La prueba de publicación abre y cierra el paquete Linux en X11. En macOS comprueba el arranque, la interfaz y la salida del proceso del paquete tanto en Intel como en Apple Silicon.
+
+La ejecución «Regresión de cierre y persistencia de escritorio» conserva los ensayos adicionales para futuras solicitudes de cambios. Puede iniciarse desde Actions. Para una sesión de navegación más larga, el script Windows `scripts/auditoria-fichas-9.2.31.ps1` acepta la ruta del ejecutable y la duración en milisegundos. Todos los ensayos de interrupción se limitan a procesos hijos y perfiles temporales de prueba.
+
+Las dos congelaciones comunicadas carecían de trazas suficientes para identificar su causa original. Estas pruebas cubren ventanas, cancelaciones y almacenamiento local. Siguen fuera de la cobertura un apagón físico, la sincronización real de cada proveedor de carpetas remotas y las sesiones de varios días. El último recurso de Windows que utiliza una pestaña del navegador predeterminado conserva el cierre por inactividad cuando el motor no puede seguir un proceso de ventana dedicado.
