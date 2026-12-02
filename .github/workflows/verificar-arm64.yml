@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '777e50f322c261583587ec9a8f4b095c9786159c' }
+        with: { ref: '3d3731bf471aa8775e4249fc8c4539c6cdae3bd7' }
       - uses: actions/setup-go@v5
         with: { go-version: '1.26.11' }
       - name: Preparar llavero de prueba
@@ -37,5 +37,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f verificacion/"$archive" verificacion/paquete.sha256
-          git commit -m "Conservar el paquete público compilado desde 777e50f322c261583587ec9a8f4b095c9786159c"
+          git commit -m "Conservar el paquete público compilado desde 3d3731bf471aa8775e4249fc8c4539c6cdae3bd7"
           git push origin HEAD:"$GITHUB_REF"
