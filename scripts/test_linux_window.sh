@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Error en línea $LINENO"; wmctrl -l || true; tail -30 "$XDG_CONFIG_HOME/Selector_Cine_365/logs/diagnostico-motor.log" || true' ERR
 export XDG_CONFIG_HOME=$(mktemp -d)
 export XDG_CACHE_HOME=$(mktemp -d)
 openbox >/dev/null 2>&1 &
@@ -11,7 +12,7 @@ for cycle in 1 2 3; do
   log="$XDG_CONFIG_HOME/Selector_Cine_365/logs/diagnostico-motor.log"
   for i in {1..120}; do
     kill -0 "$app"
-    window=$(wmctrl -l | awk 'tolower($0) ~ /selector.*cine/ {print $1; exit}')
+    window=$(wmctrl -l 2>/dev/null | awk 'tolower($0) ~ /selector.*cine/ {print $1; exit}' || true)
     if [[ -n "$window" ]] && grep -q "pid=$app .*interfaz ui_started" "$log" 2>/dev/null; then break; fi
     sleep .5
   done

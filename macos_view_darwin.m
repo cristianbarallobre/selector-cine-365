@@ -43,7 +43,10 @@ extern char *cine_store_draft(char *message);
     return NO;
 }
 - (void)windowWillClose:(NSNotification *)notification {
+    cine_log_ui_event("window_closed");
     [NSApp stop:nil];
+    // Wake nextEventMatchingMask when close completes from a WebKit callback.
+    [NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
 }
 - (void)prepareClose:(void (^)(BOOL))reply {
     self.preparingClose = YES;
@@ -94,7 +97,10 @@ extern char *cine_store_draft(char *message);
 }
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
     // Return from the Cocoa run loop so Go can drain the HTTP server and release the profile.
-    if (!self.preparingClose && !self.closeApproved) [self.appView.window performClose:nil];
+    cine_log_ui_event("quit_requested");
+    if (!self.preparingClose && !self.closeApproved) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self.appView.window performClose:nil]; });
+    }
     return NSTerminateCancel;
 }
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action

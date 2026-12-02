@@ -160,7 +160,7 @@ var diagnosticUIEvents=map[string]bool{
  "ui_started":true,"local_connection_lost":true,"local_connection_restored":true,"js_error":true,
  "unhandled_rejection":true,"save_failed":true,"save_confirmed":true,"retry_save":true,
  "emergency_export":true,"close_failed":true,"close_ready":true,"sync_started":true,"sync_failed":true,
- "close_forced":true,"close_cancelled":true,"renderer_terminated":true,
+ "window_closed":true,"quit_requested":true,"close_forced":true,"close_cancelled":true,"renderer_terminated":true,
 }
 var diagnosticJSLocation=regexp.MustCompile("^js_error:[0-9]{1,6}:[0-9]{1,6}$")
 func validDiagnosticUIEvent(event string) bool {return diagnosticUIEvents[event]||diagnosticJSLocation.MatchString(event)}

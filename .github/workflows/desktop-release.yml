@@ -2,7 +2,7 @@ name: Escritorio 9.2.31 · Windows, macOS y Linux
 on:
   push:
     branches: [main]
-    paths: [version.go]
+    paths: [version.go, .github/workflows/desktop-release.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-latest, arch: arm64, label: Apple_Silicon}
+          - {runner: macos-15, arch: arm64, label: Apple_Silicon}
           - {runner: macos-15-intel, arch: amd64, label: Intel}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
