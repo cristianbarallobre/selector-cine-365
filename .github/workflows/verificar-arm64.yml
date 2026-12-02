@@ -1,0 +1,41 @@
+name: Preparar paquete público para verificación nativa
+on:
+  push:
+    branches: [ci/paquete-publico-arm64-9.2.31]
+    paths: [.github/workflows/verificar-arm64.yml]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '75356ed5ced0f8cea552e6bbb07c78b8023fa4fd' }
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.26.11' }
+      - name: Preparar llavero de prueba
+        run: |
+          kc="$RUNNER_TEMP/cine-tests.keychain-db"
+          pw=$(uuidgen)
+          security create-keychain -p "$pw" "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          security default-keychain -d user -s "$kc"
+          security list-keychains -d user -s "$kc"
+      - run: bash scripts/build_macos_app.sh
+        env: { MAC_ARCH: arm64, MAC_LABEL: Apple_Silicon, CC: clang }
+      - name: Conservar el paquete exacto para probar en Apple Silicon
+        run: |
+          set -euo pipefail
+          archive=Selector_Cine_365_Mac_Apple_Silicon_9.2.31.zip
+          cp "dist/$archive" "$RUNNER_TEMP/$archive"
+          git fetch origin "$GITHUB_REF"
+          git checkout --detach "$GITHUB_SHA"
+          mkdir -p verificacion
+          cp "$RUNNER_TEMP/$archive" verificacion/
+          (cd verificacion && shasum -a 256 "$archive" > paquete.sha256)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f verificacion/"$archive" verificacion/paquete.sha256
+          git commit -m "Conservar el paquete público compilado desde 75356ed5ced0f8cea552e6bbb07c78b8023fa4fd"
+          git push origin HEAD:"$GITHUB_REF"
