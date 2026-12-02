@@ -70,7 +70,7 @@ const person={
          {id:88,title:'Película B',release_date:'2025-01-01',character:'Amiga'}],
  tmdb_url:'https://www.themoviedb.org/person/1234'
 };
-const detailCtx={
+const detailCtx={ AbortController, labPersonFetch:null,
  $:get,document:{activeElement:new FakeElement('button'),createElement:tag=>new FakeElement(tag)},
  labPersonSerial:0,labPersonOverlay:overlay,
  labHideActorPhoto:()=>{},

@@ -28,7 +28,7 @@ class FakeElement{
 const overlay=new FakeElement(true),person=new FakeElement(true);
 const buttons=Object.fromEntries(['labDetailBack','labPersonBack','labDetailClose','labPersonClose'].map(k=>[k,new FakeElement(true)]));
 const $=id=>id==='labPersonOverlay'?person:buttons[id];
-const ctx={
+const ctx={ clearTimeout,
  $,
  labDetailOverlay:overlay,labDetailSerial:0,labCurrentMovie:null,
  labHideActorPhoto:()=>{},
