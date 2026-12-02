@@ -152,6 +152,10 @@ func diagnosticHTTP(next http.Handler) http.Handler {
     diagnosticEvent(level,"http",fmt.Sprintf("fin id=%d %s %s status=%d ms=%d bytes=%d recovery=%s txt=%s cloud=%s",id,method,route,status,elapsed.Milliseconds(),rw.bytes,diagnosticHeader(rw.Header(),"X-Cine-Recovery"),diagnosticHeader(rw.Header(),"X-Cine-Legacy"),diagnosticHeader(rw.Header(),"X-Cine-Cloud")))
    }
   }()
+  if route=="/api/discover/detail"||route=="/api/discover/person"||route=="/api/discover/resolve" {
+   timer:=time.AfterFunc(8*time.Second,func(){traceDetailStall("consulta lenta "+route)})
+   defer timer.Stop()
+  }
   next.ServeHTTP(rw,r)
  })
 }

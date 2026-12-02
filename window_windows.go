@@ -676,7 +676,7 @@ func nativeWindowLoop(url, profile string) error {
 // Cada inicio nativo se ejecuta en un proceso separado. Si el SDK provoca
 // una excepción grave, el servidor y los datos permanecen vivos, y podemos
 // ofrecer automáticamente el modo compatible, sin dejar al usuario sin app.
-func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bool) error {
+func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bool, onDefaultBrowser func()) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -690,7 +690,7 @@ func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bo
 	if err := cmd.Start(); err != nil {
 		nativeDesktopWindowActive.Store(false)
 		diagnosticError("nativo", "no se pudo arrancar WebView2", err)
-		return launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"), onClose)
+		return launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"), onClose,onDefaultBrowser)
 	}
 	// Impide que WebView2 mantenga una ventana negra indefinidamente.
 	// La interfaz llama /api/ping al cargarse, y después cada 12 segundos.
@@ -710,7 +710,7 @@ func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bo
 			diagnosticEvent("ERROR", "nativo", fmt.Sprintf("WebView2 terminó con código %d",cmd.ProcessState.ExitCode()))
 			if heartbeat() { onClose(); return }
 			diagnosticError("nativo", "Host WebView2 falló", err)
-			fbErr := launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"), onClose)
+			fbErr := launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"), onClose,onDefaultBrowser)
 			if fbErr != nil {
 				notifyError("Selector de Cine 365", "WebView2 no pudo iniciarse ni fue posible abrir el navegador: "+fbErr.Error()+"\nArchivo de errores: "+diagnosticPath())
 				onClose()
@@ -727,7 +727,7 @@ func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bo
 	}()
 	return nil
 }
-func launchCompatibleBrowser(url, profile string, onClose func()) error {
+func launchCompatibleBrowser(url, profile string, onClose,onDefaultBrowser func()) error {
 	if err := os.MkdirAll(profile, 0755); err != nil {
 		return err
 	}
@@ -755,12 +755,15 @@ func launchCompatibleBrowser(url, profile string, onClose func()) error {
 		cmd := exec.Command(path, args...)
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		if err := cmd.Start(); err == nil {
+			nativeDesktopWindowActive.Store(true)
 			logDiagnostic("Modo compatible abierto con navegador dedicado")
 			go waitForVisualProcess(cmd, onClose)
 			return nil
 		}
 	}
 	// No hay Edge/Chrome en las rutas habituales; intentar navegador predeterminado.
+	onDefaultBrowser()
+	nativeDesktopWindowActive.Store(true)
 	cmd := exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	if err := cmd.Start(); err != nil {

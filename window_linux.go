@@ -8,7 +8,7 @@ import (
 	"os/exec"
 )
 
-func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bool) error {
+func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bool, onDefaultBrowser func()) error {
 	if os.Getenv("ATLAS_TEST_NO_BROWSER") == "1" {
 		fmt.Println("ATLAS_URL", url)
 		return nil

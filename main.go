@@ -139,6 +139,8 @@ func makeHTML(initial, token string) (string, error) {
 }
 
 type runningApp struct {
+	tabs browserTabs
+	watch detailWatch
 	mu                  sync.Mutex
 	savePath            string
 	libraryPath         string
@@ -184,9 +186,11 @@ func (a *runningApp) serveHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		externalTab := a.tabs.page()
 		a.mu.Lock()
 		page := append([]byte(nil), a.html...)
 		a.mu.Unlock()
+		if externalTab { page = []byte(strings.Replace(string(page), "<html ", "<html data-cine-browser-tab ", 1)) }
 		w.Write(page)
 	case "/icon.png":
 		if r.Method != http.MethodGet {
@@ -238,7 +242,12 @@ func (a *runningApp) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		a.serveIdentitiesHTTP(w, r)
 	case "/api/platforms/status", "/api/platforms/cache", "/api/platforms/config", "/api/platforms/lookup", "/api/platforms/match", "/api/platforms/overrides", "/api/platforms/overrides/import":
 		a.servePlatformHTTP(w, r)
+	case "/api/window/tab":
+		a.serveBrowserTab(w,r)
 	case "/api/ping":
+		if id:=r.Header.Get("X-Cine-Session"); diagnosticEnabled.Load() && a.auth(r) && uiDraftSession.MatchString(id) {
+			a.watch.update(id,r.Header.Get("X-Cine-Detail")=="1",45*time.Second,func(){traceDetailStall("ficha visible sin señal de interfaz durante 45 s")})
+		}
 		a.pageHeartbeat.Store(true)
 		w.WriteHeader(204)
 	case "/api/save", "/api/beacon-save":
@@ -346,6 +355,8 @@ func serve() error {
 	app := &runningApp{libraryDigest:digest,libraryRecovered: recovered, html: []byte(page), savePath: savePath, libraryPath: libPath, library: lib, platforms: newAvailabilityServer(filepath.Dir(savePath), appCacheRoot(filepath.Dir(savePath))), extraBackup: newExtraBackup(filepath.Dir(savePath)), syncStore: syncStore, token: token, stopCh: make(chan struct{})}
 	if desktopFeatures {app.resolvePendingCopies(lib,true)}
 	defer func() {
+		app.watch.finish()
+		app.tabs.finish()
 		app.stop()
 		diagnosticEvent("INFO", "cierre", fmt.Sprintf("copia adicional; goroutines=%d", runtime.NumGoroutine()))
 		app.extraBackup.finish(app,2*time.Second)
@@ -369,7 +380,7 @@ func serve() error {
 	}()
 	url := "http://" + listener.Addr().String() + "/"
 	diagnosticEvent("INFO", "motor", "servidor local activo")
-	if err := launchVisualWindow(url, appWindowProfile(filepath.Dir(savePath)), app.stop, func() bool { return app.pageHeartbeat.Load() }); err != nil {
+	if err := launchVisualWindow(url, appWindowProfile(filepath.Dir(savePath)), app.stop, func() bool { return app.pageHeartbeat.Load() },func(){app.tabs.start(app.stop,time.Minute,5*time.Second)}); err != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		server.Shutdown(ctx)

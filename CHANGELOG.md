@@ -1,5 +1,13 @@
 # Historial de cambios — Selector Cine 365
 
+## 9.2.32
+
+Al seleccionar otra película se cancela la identificación anterior. Una respuesta tardía podía abrir una ficha distinta de la seleccionada. Cada lectura del catálogo tiene un plazo de 30 segundos que incluye la descarga completa de la respuesta.
+
+En Windows, cuando se utiliza el navegador predeterminado del sistema, el motor inicia su cierre ordenado cinco segundos después de perder la última conexión de pestaña. Una recarga o una segunda pestaña pueden mantener la sesión abierta.
+
+El diagnóstico registra consultas de ficha que superan ocho segundos y la ausencia de señales durante 45 segundos con una ficha visible. Estas señales ayudan a investigar una incidencia nueva. La causa del bloqueo histórico sigue sin confirmarse.
+
 ## 9.2.31
 
 El motor se cierra cuando termina la ventana de uso habitual o el navegador dedicado. Un fallo de WebView2 después de iniciar la interfaz queda registrado con el código de salida. La protección de instancia única sigue a cargo del sistema operativo.

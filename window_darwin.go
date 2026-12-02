@@ -23,7 +23,7 @@ func init() { runtime.LockOSThread() }
 
 // WKWebView utiliza el mismo servidor local y la misma interfaz que Windows.
 // Esta función bloquea hasta que la persona cierra la ventana de macOS.
-func launchVisualWindow(url, _ string, onClose func(), _ func() bool) error {
+func launchVisualWindow(url, _ string, onClose func(), _ func() bool, onDefaultBrowser func()) error {
 	if os.Getenv("ATLAS_TEST_NO_BROWSER") == "1" {
 		fmt.Println("ATLAS_URL", url)
 		return nil

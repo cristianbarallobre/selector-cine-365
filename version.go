@@ -1,3 +1,3 @@
 package main
 
-const appVersion = "9.2.31"
+const appVersion = "9.2.32"

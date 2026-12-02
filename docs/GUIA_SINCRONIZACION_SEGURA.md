@@ -1,6 +1,6 @@
 # Guardado y recuperación de Selector Cine 365
 
-Windows y macOS 9.2.31.
+Windows y macOS 9.2.32.
 
 ## Guardado principal y copia opcional
 

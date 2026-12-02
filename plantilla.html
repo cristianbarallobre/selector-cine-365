@@ -754,6 +754,21 @@ __CINE_LOCAL_BACKUP_MARKUP__
 const $=id=>document.getElementById(id);
 /* CINE_NETWORK_INTERCEPTOR */
 const token='__ATLAS_TOKEN__';
+if(document.documentElement.hasAttribute('data-cine-browser-tab')){
+ const openTab=window.fetch.bind(window);
+ let live, retry, leaving=false;
+ async function connect(){
+  if(leaving||live)return;
+  const ctrl=new AbortController();live=ctrl;
+  const hold=async()=>{const response=await openTab('/api/window/tab',{method:'POST',headers:{'X-Atlas-Token':token},signal:ctrl.signal,cache:'no-store'});if(response.ok)await response.text();};
+  try{if(navigator.locks)await navigator.locks.request('cine-tab-lifetime',{signal:ctrl.signal},hold);else await hold();}
+  catch(error){if(!ctrl.signal.aborted)console.debug('Conexión de la pestaña interrumpida');}
+  finally{if(live===ctrl){live=null;if(!leaving)retry=setTimeout(connect,500);}}
+ }
+ window.addEventListener('pagehide',()=>{leaving=true;clearTimeout(retry);live?.abort();live=null;});
+ window.addEventListener('pageshow',()=>{leaving=false;void connect();});
+ void connect();
+}
 {
  const author=document.querySelector('.creator-credit strong');
  let taps=0,lastTap=0,loading=false,photoDialog=null;
@@ -2587,7 +2602,8 @@ async function checkLocalConnection(){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
  const state=$('localConnectionState');
  try{
-  const response=await fetch('/api/ping',{cache:'no-store',signal:controller.signal});
+  const detailVisible=!document.hidden&&['labDetailOverlay','labPersonOverlay'].some(id=>document.getElementById(id)?.hidden===false);
+  const response=await fetch('/api/ping',{cache:'no-store',signal:controller.signal,headers:{'X-Atlas-Token':token,'X-Cine-Session':cineDraftSession,'X-Cine-Detail':detailVisible?'1':'0'}});
   if(response.status!==204)throw new Error('Servidor local no disponible');
   if(!state.hidden)globalThis.cineDiagnostic?.('local_connection_restored');
   state.hidden=true;state.textContent='';
@@ -2600,7 +2616,9 @@ async function checkLocalConnection(){
 void checkLocalConnection();
 setInterval(()=>void checkLocalConnection(),12000);
 window.addEventListener('focus',()=>void checkLocalConnection());
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void checkLocalConnection();});
+document.addEventListener('visibilitychange',()=>void checkLocalConnection());
+const detailVisibilityObserver=new MutationObserver(()=>void checkLocalConnection());
+for(const id of ['labDetailOverlay','labPersonOverlay']){const el=document.getElementById(id);if(el)detailVisibilityObserver.observe(el,{attributes:true,attributeFilter:['hidden']});}
 
 // Compare the in-memory library with the last acknowledged local snapshot.
 // A lost response is not proof of data loss, so describe differences as unconfirmed.

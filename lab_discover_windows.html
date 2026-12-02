@@ -403,7 +403,7 @@ function labResetBrowsePages(){
 }
 const labFold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const labPosterSrc=path=>'/api/discover/poster?path='+encodeURIComponent(path)+'&token='+encodeURIComponent(token);
-function labLeave(){labView.hidden=true;labNav.classList.remove('active');}
+function labLeave(){labResolveFetch?.abort();labView.hidden=true;labNav.classList.remove('active');}
 function labOpen(){
  for(const name of ['library','statistics','collections','instructions'])$('view-'+name).hidden=true;
  document.querySelectorAll('.top-nav [data-view]').forEach(x=>x.classList.remove('active'));
@@ -432,11 +432,17 @@ labNav.addEventListener('click',labOpen);
  }
 $('labConfigureTMDB').addEventListener('click',()=>{labLeave();showView('library');$('platformSetup').click();});
 async function labGet(path,signal){
- const r=await fetch(path,{signal,headers:{'X-Atlas-Token':token},cache:'no-store'});
- const body=await r.text();let value;
- try{value=JSON.parse(body)}catch(e){value={error:body}}
- if(!r.ok)throw new Error(value.error||'TMDB devolvió HTTP '+r.status);
- return value;
+ const ctrl=new AbortController(),cancel=()=>ctrl.abort();
+ if(signal?.aborted)cancel();else signal?.addEventListener('abort',cancel,{once:true});
+ const timer=setTimeout(cancel,30000);
+ try{
+  const r=await fetch(path,{signal:ctrl.signal,headers:{'X-Atlas-Token':token},cache:'no-store'});
+  const body=await r.text();let value;
+  try{value=JSON.parse(body)}catch{value={error:body}}
+  if(!r.ok)throw new Error(value.error||'TMDB devolvió HTTP '+r.status);
+  return value;
+ }catch(error){if(ctrl.signal.aborted&&!signal?.aborted)throw new Error('La consulta tardó demasiado. Puedes volver a intentarlo.');throw error;}
+ finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
 }
 function labStatus(s){$('labDiscoverStatus').textContent=s;}
 function labDiscoverFiltered(){
@@ -621,6 +627,7 @@ function labSyncDetailNavigation(){
  $('labPersonBack').hidden=!canGoBack;
 }
 function labEnterDetail(kind,id,record=true,role=''){
+ labResolveFetch?.abort();
  if(record){
   // Una apertura desde Biblioteca o Descubrir inicia un historial independiente.
   if(labDetailOverlay.hidden&&labPersonOverlay.hidden){labDetailTrail=[];}
@@ -631,8 +638,9 @@ function labEnterDetail(kind,id,record=true,role=''){
  labSyncDetailNavigation();
 }
 function labHidePerson(){labPersonFetch?.abort();++labPersonSerial;labPersonOverlay.hidden=true;}
-let labDetailFetch,labPersonFetch,labPollTimer;
+let labDetailFetch,labPersonFetch,labPollTimer,labResolveFetch;
 function labCloseDetail(){
+ labResolveFetch?.abort();
  labDetailFetch?.abort();labPersonFetch?.abort();clearTimeout(labPollTimer);
  labHideActorPhoto();
  labHidePerson();++labDetailSerial;
@@ -1108,17 +1116,20 @@ function labCreateDetailButton(f){
 }
 async function labOpenFilmDetails(f){
  if(!f||!f.title)return;
+ labResolveFetch?.abort();const lookup=new AbortController();labResolveFetch=lookup;
  const title=f.title,year=f.year||'',id=f._favoriteTMDBID||knownTMDB(f);
  if(id){void labShowDetail(id);return;}
  try{
-  const cached=await labGet('/api/discover/resolve?title='+encodeURIComponent(title)+'&year='+encodeURIComponent(Number(year)||0));
+  const cached=await labGet('/api/discover/resolve?title='+encodeURIComponent(title)+'&year='+encodeURIComponent(Number(year)||0),lookup.signal);
+  if(lookup.signal.aborted)return;
   if(cached.id>0){void labShowDetail(cached.id);return;}
-  const data=await labGet('/api/discover/search?q='+encodeURIComponent(title)+'&page=1');
+  const data=await labGet('/api/discover/search?q='+encodeURIComponent(title)+'&page=1',lookup.signal);
+  if(lookup.signal.aborted)return;
   const matches=(data.results||[]).filter(m=>labFold(m.title)===labFold(title)&&(!year||String(m.release_date||'').slice(0,4)===String(year)));
   if(matches.length===1){void labShowDetail(matches[0].id);return;}
   labOpen();$('labSearchInput').value=title;labStartSearch(title);
   labStatus('Selecciona la película correcta para abrir sus detalles.');
- }catch(err){labOpen();labStatus('⚠ '+err.message);}
+ }catch(err){if(!lookup.signal.aborted){labOpen();labStatus('⚠ '+err.message);}}
 }
 
 // Arrastre de escritorio entre páginas. HTML5 dragstart se cancela cuando la
