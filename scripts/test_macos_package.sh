@@ -31,3 +31,11 @@ expected=$(sed -n 's/^const appVersion = "\(.*\)"$/\1/p' version.go)
    echo "Validando interfaz WebKit: ${width}x${height}"
    "$work/probar-webkit" "$url" "$work/test_desktop_picker.js" "$width" "$height"
  done
+
+# Request a normal application quit and verify the backend completed cleanup.
+swift -e 'import AppKit; guard let app = NSRunningApplication(processIdentifier: Int32(CommandLine.arguments[1])!), app.terminate() else { exit(1) }' "$pid"
+for i in {1..100}; do kill -0 "$pid" 2>/dev/null || break; sleep .25; done
+if kill -0 "$pid" 2>/dev/null; then echo "El proceso continúa después del cierre"; exit 1; fi
+wait "$pid"
+trap - EXIT
+grep -q "pid=$pid .*perfil bloqueo liberado" "$log"

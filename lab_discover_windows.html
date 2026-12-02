@@ -431,8 +431,8 @@ labNav.addEventListener('click',labOpen);
   }).observe($('filmList'));
  }
 $('labConfigureTMDB').addEventListener('click',()=>{labLeave();showView('library');$('platformSetup').click();});
-async function labGet(path){
- const r=await fetch(path,{headers:{'X-Atlas-Token':token},cache:'no-store'});
+async function labGet(path,signal){
+ const r=await fetch(path,{signal,headers:{'X-Atlas-Token':token},cache:'no-store'});
  const body=await r.text();let value;
  try{value=JSON.parse(body)}catch(e){value={error:body}}
  if(!r.ok)throw new Error(value.error||'TMDB devolvió HTTP '+r.status);
@@ -630,8 +630,10 @@ function labEnterDetail(kind,id,record=true,role=''){
  }
  labSyncDetailNavigation();
 }
-function labHidePerson(){++labPersonSerial;labPersonOverlay.hidden=true;}
+function labHidePerson(){labPersonFetch?.abort();++labPersonSerial;labPersonOverlay.hidden=true;}
+let labDetailFetch,labPersonFetch,labPollTimer;
 function labCloseDetail(){
+ labDetailFetch?.abort();labPersonFetch?.abort();clearTimeout(labPollTimer);
  labHideActorPhoto();
  labHidePerson();++labDetailSerial;
  labDetailOverlay.hidden=true;labCurrentMovie=null;labDetailTrail=[];
@@ -823,6 +825,7 @@ function labShowPersonBiography(person){
  }
 }
 async function labOpenPerson(id,record=true,role=''){
+ labPersonFetch?.abort();labPersonFetch=new AbortController();
  labHideActorPhoto();
  labEnterDetail('person',id,record,role);
  const directing=role==='director';
@@ -842,7 +845,7 @@ async function labOpenPerson(id,record=true,role=''){
  $('labPersonPlaceholder').hidden=false;
  $('labPersonNote').textContent='Consultando TMDB…';
  try{
-  const p=await labGet('/api/discover/person?id='+encodeURIComponent(id)+(directing?'&role=director':''));
+  const p=await labGet('/api/discover/person?id='+encodeURIComponent(id)+(directing?'&role=director':''),labPersonFetch.signal);
   if(serial!==labPersonSerial)return;
   $('labPersonName').textContent=p.name||(directing?'Dirección':'Intérprete');
   const dates=p.birthday?(p.deathday?'Nacimiento: '+labFormatSpanishDate(p.birthday,true)+' · Fallecimiento: '+labFormatSpanishDate(p.deathday,true):'Nacimiento: '+labFormatSpanishDate(p.birthday,true)):'';
@@ -956,10 +959,10 @@ function labWatchLink(m){
 // never initiates a new network request to TMDB.
 function labPollAvailability(id,serial,attempt=0){
  if(attempt>=12||serial!==labDetailSerial||labDetailOverlay.hidden||!platformConfigured)return;
- setTimeout(async()=>{
+ labPollTimer=setTimeout(async()=>{
   if(serial!==labDetailSerial||labDetailOverlay.hidden||!labCurrentMovie)return;
   try{
-   const fresh=await labGet('/api/discover/detail?id='+encodeURIComponent(id)+'&cached=1');
+   const fresh=await labGet('/api/discover/detail?id='+encodeURIComponent(id)+'&cached=1',labDetailFetch.signal);
    if(serial!==labDetailSerial||labDetailOverlay.hidden||!labCurrentMovie)return;
    const at=Date.parse(fresh.providers_checked_at||''),old=Date.parse(labCurrentMovie.providers_checked_at||'');
    if(Number.isFinite(at)&&(!Number.isFinite(old)||at>old)){
@@ -973,6 +976,7 @@ function labPollAvailability(id,serial,attempt=0){
  },2500);
 }
 async function labShowDetail(id,record=true){
+ labDetailFetch?.abort();clearTimeout(labPollTimer);labDetailFetch=new AbortController();
  labHideActorPhoto();
  labEnterDetail('movie',id,record);
  labHidePerson();
@@ -986,7 +990,7 @@ async function labShowDetail(id,record=true){
  $('labDetailNote').textContent='Consultando TMDB…';$('labDetailAdd').disabled=true;$('labDetailFavorite').hidden=true;
  labRenderDetailMemberships(null);
  try{
-  const m=await labGet('/api/discover/detail?id='+encodeURIComponent(id));
+  const m=await labGet('/api/discover/detail?id='+encodeURIComponent(id),labDetailFetch.signal);
   if(serial!==labDetailSerial)return;labCurrentMovie=m;labRefreshDetailFavorite();labRenderDetailMemberships(m);
   $('labDetailTitle').textContent=m.title;
   const parts=[String(m.release_date||'').slice(0,4),m.runtime?m.runtime+' min':'',m.vote_count?'★ '+Number(m.vote_average).toFixed(1)+'/10 en TMDB':''];$('labDetailSubtitle').textContent=parts.filter(Boolean).join(' · ');

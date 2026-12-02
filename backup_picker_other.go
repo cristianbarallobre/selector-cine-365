@@ -2,6 +2,6 @@
 
 package main
 
-import "errors"
+import ("errors"; "context")
 
-func chooseBackupFolder() (string, error) { return "", errors.New("Solo disponible en Windows") }
+func chooseBackupFolder(ctx context.Context) (string, error) { return "", errors.New("Introduce la ruta completa en el campo de carpeta") }

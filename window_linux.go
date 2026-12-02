@@ -13,8 +13,16 @@ func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bo
 		fmt.Println("ATLAS_URL", url)
 		return nil
 	}
-	cmd := exec.Command("chromium", "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--remote-debugging-port=0", "--user-data-dir="+profile, url)
-	return cmd.Start()
+	for _, name := range []string{"google-chrome", "chromium", "chromium-browser"} {
+		browser, err := exec.LookPath(name)
+		if err != nil { continue }
+		cmd := exec.Command(browser, "--app="+url, "--user-data-dir="+profile, "--disable-background-mode", "--no-first-run", "--no-default-browser-check")
+		if err := cmd.Start(); err != nil { return err }
+		nativeDesktopWindowActive.Store(true)
+		go waitForVisualProcess(cmd, onClose)
+		return nil
+	}
+	return fmt.Errorf("Se necesita Chromium o Google Chrome para abrir la ventana")
 }
 func notifyError(title, body string) { fmt.Fprintln(os.Stderr, title, body) }
 

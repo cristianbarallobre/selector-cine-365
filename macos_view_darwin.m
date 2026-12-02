@@ -40,7 +40,7 @@ extern char *cine_store_draft(char *message);
     cine_log_ui_event("renderer_terminated");
 }
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
-    return YES;
+    return NO;
 }
 - (void)windowWillClose:(NSNotification *)notification {
     [NSApp stop:nil];
@@ -93,13 +93,9 @@ extern char *cine_store_draft(char *message);
     return NO;
 }
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
-    if (self.closeApproved) return NSTerminateNow;
-    if (self.preparingClose) return NSTerminateCancel;
-    [self prepareClose:^(BOOL saved) {
-        self.closeApproved = saved;
-        [sender replyToApplicationShouldTerminate:saved];
-    }];
-    return NSTerminateLater;
+    // Return from the Cocoa run loop so Go can drain the HTTP server and release the profile.
+    if (!self.preparingClose && !self.closeApproved) [self.appView.window performClose:nil];
+    return NSTerminateCancel;
 }
 - (void)webView:(WKWebView *)webView decidePolicyForNavigationAction:(WKNavigationAction *)action
  decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {

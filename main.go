@@ -48,7 +48,7 @@ func getSavePath() string {
 // Las cachés desechables de Windows LAB se guardan en LocalAppData;
 // los TXT, las listas, la nube y las identificaciones permanecen en Roaming.
 func appCacheRoot(dataDir string) string {
-	if runtime.GOOS == "darwin" {
+	if runtime.GOOS == "darwin" || runtime.GOOS == "linux" {
 		if root, err := os.UserCacheDir(); err == nil && root != "" {
 			return filepath.Join(root, appDataDirectoryName)
 		}
@@ -65,7 +65,7 @@ func appCacheRoot(dataDir string) string {
 	return filepath.Join(root, appDataDirectoryName, "cache")
 }
 
-const desktopFeatures = runtime.GOOS == "windows" || runtime.GOOS == "darwin"
+const desktopFeatures = runtime.GOOS == "windows" || runtime.GOOS == "darwin" || runtime.GOOS == "linux"
 const protectedLibraryEnabled = appIsLab || desktopFeatures
 
 // Keep an existing WebView profile separate from disposable TMDB data.
@@ -81,10 +81,11 @@ func getInitialState(savePath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if saved, err := os.ReadFile(savePath); err == nil && countFilms(string(saved)) > 0 {
-		return strings.TrimPrefix(string(saved), "\ufeff"), nil
-	}
-	return string(defaultList), nil
+	saved, err := os.ReadFile(savePath)
+	if errors.Is(err, os.ErrNotExist) { return string(defaultList), nil }
+	if err != nil { return "", fmt.Errorf("No se pudo leer la lista local: %w", err) }
+	if !utf8.Valid(saved) || countFilms(string(saved)) == 0 { return "", errors.New("La lista local está vacía o dañada; se conserva el archivo original") }
+	return strings.TrimPrefix(string(saved), "\ufeff"), nil
 }
 
 func makeHTML(initial, token string) (string, error) {
@@ -282,7 +283,7 @@ func (a *runningApp) save(data string) error {
 	if err := os.MkdirAll(filepath.Dir(a.savePath), 0755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(a.savePath, []byte(data), 0644); err != nil {
+	if err := replaceLibraryFile(a.savePath, []byte(data)); err != nil {
 		return err
 	}
 	a.html = []byte(page)
@@ -308,7 +309,8 @@ func serve() error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	diagnosticEvent("INFO", "perfil", "bloqueo adquirido")
+	defer func() { unlock(); diagnosticEvent("INFO", "perfil", "bloqueo liberado") }()
 	state, err := getInitialState(savePath)
 	if err != nil {
 		return err
@@ -338,12 +340,20 @@ func serve() error {
 	if recovered{recoveredState=append(recoveredState,lib)}
 	syncStore, syncErr := recoverSyncCheckpoint(filepath.Dir(savePath),readLibraryCheckpoint(libPath),recoveredState...)
 	if syncErr != nil {
-		// Un fallo en el estado de sincronización no debe impedir usar datos locales.
-		diagnosticError("sincronizacion", "estado local no disponible", syncErr)
+		// Do not commit an incomplete checkpoint or mirror it into a complete backup.
+		return fmt.Errorf("No se pudo recuperar el historial local: %w", syncErr)
 	}
 	app := &runningApp{libraryDigest:digest,libraryRecovered: recovered, html: []byte(page), savePath: savePath, libraryPath: libPath, library: lib, platforms: newAvailabilityServer(filepath.Dir(savePath), appCacheRoot(filepath.Dir(savePath))), extraBackup: newExtraBackup(filepath.Dir(savePath)), syncStore: syncStore, token: token, stopCh: make(chan struct{})}
 	if desktopFeatures {app.resolvePendingCopies(lib,true)}
-	defer func() { app.stop(); app.extraBackup.finish(app,2*time.Second); app.flushLabCatalog(); app.platforms.flushProviderCache() }()
+	defer func() {
+		app.stop()
+		diagnosticEvent("INFO", "cierre", fmt.Sprintf("copia adicional; goroutines=%d", runtime.NumGoroutine()))
+		app.extraBackup.finish(app,2*time.Second)
+		diagnosticEvent("INFO", "cierre", "guardando caché de fichas")
+		app.flushLabCatalog()
+		diagnosticEvent("INFO", "cierre", "guardando caché de disponibilidad")
+		app.platforms.flushProviderCache()
+	}()
 	app.touch()
 	go app.extraBackup.run(app)
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
@@ -351,7 +361,7 @@ func serve() error {
 		return fmt.Errorf("no se ha podido iniciar la aplicación local: %w", err)
 	}
 
-	server := &http.Server{Handler: diagnosticHTTP(localHTTPGuard(listener.Addr().String(),http.HandlerFunc(app.serveHTTP))), ReadHeaderTimeout: 6 * time.Second}
+	server := &http.Server{Handler: diagnosticHTTP(localHTTPGuard(listener.Addr().String(),http.HandlerFunc(app.serveHTTP))), ReadHeaderTimeout: 6 * time.Second, ReadTimeout: 90 * time.Second, IdleTimeout: 60 * time.Second}
 	go func() {
 		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			diagnosticError("motor", "servidor detenido inesperadamente", err)

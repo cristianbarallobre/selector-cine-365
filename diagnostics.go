@@ -188,7 +188,7 @@ func (a *runningApp) serveDiagnostics(w http.ResponseWriter,r *http.Request){
  if r.Method!=http.MethodGet{http.Error(w,"Método no permitido",405);return}
  w.Header().Set("Content-Type","text/plain; charset=utf-8")
  w.Header().Set("Content-Disposition","attachment; filename=Selector_Cine_365_diagnostico.log")
- diagnosticMu.Lock();defer diagnosticMu.Unlock()
+ // Each open file remains readable through rotation. Never hold the log mutex while sending to a client.
  _,_=fmt.Fprintln(w,"Selector Cine 365 - diagnóstico local; fechas con zona horaria. Sin contenidos de biblioteca ni credenciales.")
  for _,role:=range []string{"motor","ventana"}{
   for _,suffix:=range []string{".2",".1",""}{

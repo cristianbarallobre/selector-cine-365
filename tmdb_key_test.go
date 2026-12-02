@@ -1,7 +1,7 @@
 package main
 import("testing";"path/filepath";"os";"strings";"runtime")
 func TestTMDBNativeCredentialMigration(t *testing.T){
- if !desktopFeatures{t.Skip("official desktop")}
+ if runtime.GOOS!="windows" && runtime.GOOS!="darwin"{t.Skip("official desktop")}
  path:=filepath.Join(t.TempDir(),"plataformas_ajustes.json")
  key:=strings.Repeat("a",32)
  if e:=writeTMDBSettings(path,platformSettings{Key:key});e!=nil{t.Fatal(e)}

@@ -117,6 +117,7 @@ type nativeWindow struct {
 	webMessageToken     uint64
 	ready               bool
 	closing             bool
+	closeTimer          *time.Timer
 	closeAttempt        uintptr
 	closeDetail         string
 	envVTable           callbackVTable
@@ -222,7 +223,7 @@ func nativeWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 			if badHR(hr) {
 				procPostMessage.Call(hwnd, wmAppCloseResult, 0, attempt)
 			} else {
-				time.AfterFunc(20*time.Second, func() { procPostMessage.Call(hwnd, wmAppCloseResult, 0, attempt) })
+				w.closeTimer = time.AfterFunc(20*time.Second, func() { procPostMessage.Call(hwnd, wmAppCloseResult, 0, attempt) })
 			}
 			return 0
 		}
@@ -230,6 +231,7 @@ func nativeWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		return 0
 	case wmAppCloseResult:
 		if w != nil && w.closing && lparam == w.closeAttempt {
+			if w.closeTimer != nil { w.closeTimer.Stop(); w.closeTimer = nil }
 			if wparam == 1 {
 				procDestroyWindow.Call(hwnd)
 			} else {
@@ -248,6 +250,7 @@ func nativeWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		return 0
 	case wmDestroy:
 		if w != nil {
+			if w.closeTimer != nil { w.closeTimer.Stop() }
 			if w.controller != nil {
 				invokeCOM(w.controller, 24) // Close
 			}
@@ -432,7 +435,7 @@ func controllerReady(_ unsafe.Pointer, hresult uintptr, controller unsafe.Pointe
 		return sOK
 	}
 	logDiagnostic("WebView2 CoreWebView2 creado; preparando navegación")
-	invokeCOM(webview, 1) // AddRef; balanced on WM_DESTROY
+	// get_CoreWebView2 transfers a reference, released on WM_DESTROY.
 	w.webview = webview
 	for _, ev := range []struct {
 		name   string
@@ -648,7 +651,7 @@ func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bo
 	if err := cmd.Start(); err != nil {
 		nativeDesktopWindowActive.Store(false)
 		diagnosticError("nativo", "no se pudo arrancar WebView2", err)
-		return launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"))
+		return launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"), onClose)
 	}
 	// Impide que WebView2 mantenga una ventana negra indefinidamente.
 	// La interfaz llama /api/ping al cargarse, y después cada 12 segundos.
@@ -665,8 +668,10 @@ func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bo
 		finished.Store(true)
 		watchdog.Stop()
 		if err != nil {
+			diagnosticEvent("ERROR", "nativo", fmt.Sprintf("WebView2 terminó con código %d",cmd.ProcessState.ExitCode()))
+			if heartbeat() { onClose(); return }
 			diagnosticError("nativo", "Host WebView2 falló", err)
-			fbErr := launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"))
+			fbErr := launchCompatibleBrowser(url, filepath.Join(filepath.Dir(profile), "perfil_compatible_v7_3"), onClose)
 			if fbErr != nil {
 				notifyError("Selector de Cine 365", "WebView2 no pudo iniciarse ni fue posible abrir el navegador: "+fbErr.Error()+"\nArchivo de errores: "+diagnosticPath())
 				onClose()
@@ -683,7 +688,7 @@ func launchVisualWindow(url, profile string, onClose func(), heartbeat func() bo
 	}()
 	return nil
 }
-func launchCompatibleBrowser(url, profile string) error {
+func launchCompatibleBrowser(url, profile string, onClose func()) error {
 	if err := os.MkdirAll(profile, 0755); err != nil {
 		return err
 	}
@@ -712,7 +717,7 @@ func launchCompatibleBrowser(url, profile string) error {
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		if err := cmd.Start(); err == nil {
 			logDiagnostic("Modo compatible abierto con navegador dedicado")
-			go func() { _ = cmd.Wait() }()
+			go waitForVisualProcess(cmd, onClose)
 			return nil
 		}
 	}

@@ -1,4 +1,4 @@
-//go:build windows || darwin
+//go:build windows || darwin || linux
 
 package main
 
@@ -340,6 +340,7 @@ func (c *labCatalogCache) runWorker() {
   if key=="" {err=errors.New("TMDB sin conectar")}
   if err==nil {
    ctx,cancel:=context.WithTimeout(context.Background(),35*time.Second)
+   go func() { select { case <-c.app.stopCh: cancel(); case <-ctx.Done(): } }()
    if j.ID==0 {j.ID,err=labResolveMovie(ctx,j,key)}
    if err==nil {
     prior,_:=c.record(j.ID)

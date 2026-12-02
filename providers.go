@@ -64,6 +64,7 @@ type availabilityServer struct {
 	cachePath        string
 	posterDir        string
 	legacyPosterDir  string
+	overrideReadErr error
 	overridesPath    string
 	overrides        map[string]int
 	identityPath     string
@@ -107,8 +108,9 @@ func newAvailabilityServer(base string, cacheDirs ...string) *availabilityServer
 		var overrides map[string]int
 		if json.Unmarshal(data, &overrides) == nil && overrides != nil {
 			p.overrides = overrides
-		}
-	}
+		} else { p.overrideReadErr = errors.New("Archivo de identificaciones no válido") }
+	} else if !os.IsNotExist(e) { p.overrideReadErr = e }
+	diagnosticError("identificaciones", "leer asignaciones manuales", p.overrideReadErr)
 	if data, e := os.ReadFile(p.identityPath); e == nil {
 		var saved identityStorage
 		if json.Unmarshal(data, &saved) == nil && saved.Entries != nil {
@@ -150,6 +152,7 @@ func (p *availabilityServer) importManualOverrides(mappings map[string]int) erro
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.overrideReadErr != nil { return p.overrideReadErr }
 	next := make(map[string]int, len(p.overrides)+len(mappings))
 	for k, id := range p.overrides {
 		next[k] = id
@@ -374,6 +377,7 @@ func (p *availabilityServer) saveOverride(title string, year, id int) error {
 	key := movieCacheKey(title, year)
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.overrideReadErr != nil { return p.overrideReadErr }
 	next := make(map[string]int, len(p.overrides)+1)
 	for k, v := range p.overrides {
 		next[k] = v
@@ -390,16 +394,7 @@ func (p *availabilityServer) saveOverride(title string, year, id int) error {
 	if e = os.MkdirAll(filepath.Dir(p.overridesPath), 0700); e != nil {
 		return e
 	}
-	temp := p.overridesPath + ".tmp"
-	if e = os.WriteFile(temp, bytes, 0600); e != nil {
-		return e
-	}
-	if e = os.Rename(temp, p.overridesPath); e != nil {
-		if e2 := os.WriteFile(p.overridesPath, bytes, 0600); e2 != nil {
-			return e2
-		}
-		_ = os.Remove(temp)
-	}
+	if e = replaceLibraryFile(p.overridesPath, bytes); e != nil { return e }
 	p.overrides = next
 	p.bumpOverrideRevisionLocked(key)
 	if id > 0 {
