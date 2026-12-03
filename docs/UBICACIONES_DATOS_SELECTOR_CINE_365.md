@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | Windows 9.2.34 | %APPDATA%\Selector_Cine_365\ | %LOCALAPPDATA%\Selector_Cine_365\cache\ (caché regenerable). |
 | macOS 9.2.34 | ~/Library/Application Support/Selector_Cine_365/ | ~/Library/Caches/Selector_Cine_365/ |
+| Linux 9.2.34 | `~/.config/Selector_Cine_365/` o el directorio bajo `$XDG_CONFIG_HOME` | `~/.cache/Selector_Cine_365/` o el directorio bajo `$XDG_CACHE_HOME` |
 | Copia adicional | Carpeta elegida / Selector_Cine_365_Copias / identificador de instalación | colecciones.json, colecciones_anterior.json y hasta 14 diarias |
 
 En escritorio la biblioteca se guarda en colecciones.json. Pueden existir copias en copias_automaticas y sync_recuperacion. Algunas instalaciones conservan un TXT de compatibilidad. La carpeta histórica AtlasDelCine puede contener diagnósticos y componentes de la ventana, como el cargador de WebView2 en Windows.
@@ -15,6 +16,7 @@ En escritorio la biblioteca se guarda en colecciones.json. Pueden existir copias
 
 - Windows: `%APPDATA%\Selector_Cine_365\logs`.
 - macOS: `~/Library/Application Support/Selector_Cine_365/logs`.
+- Linux: `logs/` dentro de la carpeta de la biblioteca.
 - Exportación: Mis listas → Mantenimiento → Exportar registro de diagnóstico.
 
 ## Recuperación de cambios pendientes

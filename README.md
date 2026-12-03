@@ -13,20 +13,24 @@ La versión de este código es 9.2.34. [Releases/latest](https://github.com/cris
 | Mac con chip de Apple | [9.2.34 para Apple Silicon](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.34-desktop/Selector_Cine_365_Mac_Apple_Silicon_9.2.34.zip) | macOS 12 o posterior |
 | Mac con procesador Intel | [9.2.34 para Intel](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.34-desktop/Selector_Cine_365_Mac_Intel_9.2.34.zip) | macOS 12 o posterior |
 
-Windows y Mac comparten la interfaz y las funciones de escritorio.
+Windows, macOS y Linux comparten la interfaz de escritorio.
 
 ## Instalar o actualizar
 
 - **Windows.** Cierra la app anterior y abre el nuevo EXE portátil. Si falta WebView2, instala el runtime de Microsoft. SmartScreen puede mostrar un aviso al abrir la descarga.
 - **Mac.** Descomprime el ZIP de tu procesador y mueve la aplicación a **Aplicaciones**. Los paquetes tienen firma ad hoc y Apple no los ha notarizado. Verifica su origen antes de autorizar la apertura en **Privacidad y seguridad**.
 
+- **Linux x86-64.** Extrae el archivo `.tar.gz` y ejecuta `./Selector_Cine_365` desde una sesión gráfica con Chromium o Google Chrome instalado.
+
 [Última versión de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/latest) · [Sumas SHA-256](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.34-desktop/SHA256SUMS.txt) · [Todas las publicaciones](https://github.com/cristianbarallobre/selector-cine-365/releases)
 
 ## Guardado y copia adicional
 
-En Windows y macOS los datos se guardan automáticamente en el equipo. En **Mis listas → Guardado y copia adicional** puedes elegir otra carpeta. La copia contiene la biblioteca personal y el historial de actividad, no las claves ni la caché. Se conserva la copia anterior y hasta 14 copias diarias, sujetas al presupuesto de espacio. Si la carpeta pertenece a un servicio de almacenamiento, ese servicio gestiona sus propias copias. La aplicación no conecta cuentas ni combina bibliotecas. Para trasladar los datos a otro equipo, exporta e importa el JSON manualmente.
+En Windows, macOS y Linux los datos se guardan automáticamente en el equipo. En **Mis listas → Guardado y copia adicional** puedes elegir otra carpeta. La copia contiene la biblioteca personal y el historial de actividad, no las claves ni la caché. Se conserva la copia anterior y hasta 14 copias diarias, sujetas al presupuesto de espacio. Si la carpeta pertenece a un servicio de almacenamiento, ese servicio gestiona sus propias copias. La aplicación no conecta cuentas ni combina bibliotecas. Para trasladar los datos a otro equipo, exporta e importa el JSON manualmente.
 
 El historial de actividad conserva hasta 10.000 movimientos confirmados de la biblioteca, con búsqueda, filtros y paginación. Su almacenamiento está separado de la biblioteca; el guardado confirma ambos mediante una referencia verificada. Exporta una copia completa desde la aplicación para trasladar datos o volver a una versión anterior.
+
+Si borras una lista, puedes recuperar la biblioteca desde una copia anterior al borrado. [Cómo recuperar una lista](docs/GUIA_SINCRONIZACION_SEGURA.md#recuperar-una-lista-borrada)
 
 ## Manuales
 
@@ -37,10 +41,10 @@ El historial de actividad conserva hasta 10.000 movimientos confirmados de la bi
 
 ## Código y versiones anteriores
 
-El tag de escritorio identifica el código que se compiló para Windows y macOS 9.2.34. La rama principal integra el código de escritorio y la documentación; las descargas estables se identifican mediante su tag. Consulta las releases para saber qué versión está publicada. [Fuente 9.2.34](https://github.com/cristianbarallobre/selector-cine-365/tree/v9.2.34-desktop)
+El tag de escritorio identifica el código que se compiló para Windows, macOS y Linux 9.2.34. La rama principal integra el código de escritorio y la documentación; las descargas estables se identifican mediante su tag. Consulta las releases para saber qué versión está publicada. [Fuente 9.2.34](https://github.com/cristianbarallobre/selector-cine-365/tree/v9.2.34-desktop)
 
-Autor: Cristian Barallobre Rúa.
-
-La versión 9.2.29 refuerza el servidor local, conserva las copias adicionales dañadas antes de repararlas y recupera el historial únicamente cuando coincide su huella. Los cambios de lista activa no generan una nueva copia adicional si no ha cambiado su contenido.
+La 9.2.32 se conserva como [descarga de respaldo](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.32-desktop).
 
 La versión 9.2.34 mantiene la sesión al cerrar una pestaña si otra sigue congelada en el navegador predeterminado de Windows.
+
+Autor: Cristian Barallobre Rúa.

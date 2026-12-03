@@ -1,13 +1,14 @@
 # Manual de Selector Cine 365
 
-Windows y macOS 9.2.34.
+Escritorio 9.2.34 para Windows, macOS y Linux.
 
 ## Instalar y proteger la biblioteca
 
 1. Elige la descarga de tu sistema desde el README de GitHub. En Mac comprueba si tu procesador es Intel o Apple Silicon.
 2. Si ya usas la app, exporta una copia JSON y cierra la versión anterior.
 3. En Windows abre el nuevo EXE portátil. Si el equipo lo necesita, instala WebView2 Runtime. En Mac descomprime el ZIP, lleva la app a Aplicaciones y reemplaza la anterior.
-4. Si Windows o Mac avisan sobre el editor, verifica primero que el archivo procede de la publicación oficial y comprueba su SHA-256. Los paquetes Mac llevan firma ad hoc y carecen de notarización.
+4. En Linux x86-64, extrae el `.tar.gz` y abre `./Selector_Cine_365` en una sesión gráfica con Chromium o Google Chrome instalado.
+5. Si Windows o Mac avisan sobre el editor, verifica primero que el archivo procede de la publicación oficial y comprueba su SHA-256. Los paquetes Mac llevan firma ad hoc y carecen de notarización.
 
 [Descargas de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.34-desktop)
 
@@ -19,6 +20,16 @@ Windows y macOS 9.2.34.
 - Marca el estado desde la casilla. El indicador **Listas** muestra las colecciones que contienen la película. Pulsa un número para ir a esa lista o el lápiz para editar la pertenencia.
 - Si quitas todas las listas numeradas y la película permanece en Favoritos, puedes guardar directamente. Si va a desaparecer de todas las listas, la app pide confirmación.
 - Desde **Mis listas** puedes importar o añadir películas, gestionar colecciones y configurar la comparación de listas. En escritorio puedes reordenar arrastrando el tirador cuando estás viendo el orden original de la lista.
+
+## Recuperar una lista borrada
+
+Restaurar una copia devuelve **toda la biblioteca** a la fecha elegida. Si has añadido películas o editado otras listas después del borrado, exporta primero el estado actual desde **Mis listas → Copia de seguridad**.
+
+1. Abre **Mis listas → Guardado y copia adicional → Actividad reciente, historial y copias de recuperación**.
+2. En **Copias locales de recuperación**, pulsa **Buscar copias**. Elige por fecha una copia en la que todavía estuviera la lista.
+3. Pulsa **Restaurar copia seleccionada** y confirma. La app guarda una copia del estado actual antes de sustituirlo. Comprueba en el selector que han vuelto la lista y sus películas.
+
+Si no aparece una copia local anterior, puedes usar **Restaurar copia** con un JSON completo de esa fecha. El historial sirve para localizar cuándo ocurrió el borrado. Para recuperar el contenido hace falta una copia que todavía lo incluya.
 
 ## Favoritos y valoraciones en escritorio
 
@@ -33,6 +44,8 @@ El sorteo normal selecciona películas pendientes de la lista activa. En **Sorte
 ## TMDB y Descubrir
 
 Configura una clave de TMDB en la app si quieres carteles, disponibilidad en España y fichas. **Descubrir** permite buscar películas y personas, explorar el catálogo y abrir las fichas. Al pasar el puntero por un actor o director puedes ver su retrato. Pulsa su nombre para abrir la biografía y las películas en las que actuó o que dirigió. Los carteles grandes y retratos tienen una caché local de hasta 32 MiB o 640 imágenes. La disponibilidad puede cambiar. Pulsa **Actualizar** en Biblioteca para volver a consultar las fichas y plataformas de la lista activa; la disponibilidad guardada caduca a las 24 horas y se actualiza en segundo plano cuando procede. Si falla la red, se conserva la última información útil; pasa el ratón sobre el icono para ver la fecha de comprobación. En Biblioteca el círculo verde indica una consulta correcta de menos de 24 horas, el reloj amarillo datos pendientes de actualizar, el círculo rojo con exclamación una consulta fallida y el interrogante gris ausencia de una comprobación válida. Conviene comprobar la disponibilidad en el servicio.
+
+Al cambiar de búsqueda o salir de Descubrir, la app cancela la consulta anterior. Si la lectura de la ficha supera 30 segundos, puedes reintentarlo. La consulta del progreso de precarga espera a que termine la anterior.
 
 Al añadir una película desde Descubrir, Biblioteca reutiliza la ficha y el cartel de TMDB guardados localmente. Al borrar una búsqueda de Descubrir, se recuperan la categoría, la página y el filtro de género anteriores.
 
@@ -59,24 +72,14 @@ En **Mis listas → Guardado y copia adicional → Actividad reciente, historial
 
 Desde 9.2.20 se conserva un borrador local de los cambios pendientes cuando puede escribirse; se ofrece recuperar copias válidas si falta o se daña la biblioteca principal. Si el guardado no se confirma, revisa los cambios pendientes, reintenta o exporta una copia JSON de emergencia. Es posible cerrar voluntariamente con advertencia de pérdida de cambios. En Mis listas → Mantenimiento → Exportar registro de diagnóstico puedes guardar los registros técnicos locales para revisar incidencias. No se envían automáticamente ni incluyen claves de acceso o contenido de listas.
 
-Los archivos originales se conservan en `logs` dentro de la carpeta de datos: `%APPDATA%/Selector_Cine_365/logs` en Windows y `~/Library/Application Support/Selector_Cine_365/logs` en macOS. El registro del motor y el de la ventana nativa de Windows rotan al alcanzar 2 MiB; se mantienen hasta dos copias anteriores por archivo.
+En el modo de navegador predeterminado de Windows, la sesión sigue abierta mientras quede otra pestaña de la app, incluso si Chromium la ha congelado. Al desconectarse la última, el motor espera cinco segundos antes de iniciar el cierre. Los registros pueden señalar una consulta de ficha lenta, una interrupción de las señales de la interfaz o un retraso del propio motor tras una pausa.
 
-Autor: Cristian Barallobre Rúa.
+Los archivos originales se conservan en `logs` dentro de la carpeta de datos: `%APPDATA%/Selector_Cine_365/logs` en Windows y `~/Library/Application Support/Selector_Cine_365/logs` en macOS. El registro del motor y el de la ventana nativa de Windows rotan al alcanzar 2 MiB; se mantienen hasta dos copias anteriores por archivo.
 
 ## Salvaguardas de la copia adicional y del historial
 
-
 Cambiar solo de lista activa conserva la selección en el equipo, pero no reescribe la copia adicional cuando su contenido e historial son iguales. La fecha de la copia corresponde al archivo guardado. Si la copia actual está dañada, se conserva su contenido en un archivo `colecciones_danada_<huella>.json` antes de reconstruirla desde la biblioteca principal. Si no se puede conservar el original, no se sustituye. Los archivos dañados conservados quedan disponibles para revisión manual.
-
 
 Si la biblioteca es válida pero su historial no está disponible, se buscan copias completas que contengan exactamente el historial comprometido, verificado por su huella SHA-256. Si no se encuentra ninguna, no se descarta historial ni se sustituye automáticamente la biblioteca; conserva los archivos y revisa una copia completa antes de intervenir.
 
-Al seleccionar otra película se cancela la identificación anterior. Una respuesta tardía podía abrir una ficha distinta de la seleccionada. Cada lectura del catálogo tiene un plazo de 30 segundos que incluye la descarga completa de la respuesta.
-
-En Windows, cuando se utiliza el navegador predeterminado del sistema, el motor inicia su cierre ordenado cinco segundos después de perder la última conexión de pestaña. Una recarga o una segunda pestaña pueden mantener la sesión abierta.
-
-El diagnóstico registra consultas de ficha que superan ocho segundos y la ausencia de señales durante 45 segundos con una ficha visible. Estas señales ayudan a investigar una incidencia nueva. La causa del bloqueo histórico sigue sin confirmarse.
-
-En el navegador predeterminado de Windows, la conexión con el motor se comparte entre pestañas mediante un trabajador del navegador. Cerrar la pestaña activa mientras otra está congelada conserva la sesión. Al salir de la última pestaña, el motor inicia su cierre ordenado.
-
-Se incluyen las correcciones de la 9.2.33 para las búsquedas descartadas, las consultas de precarga lentas y la visibilidad de fichas. El diagnóstico también indica cuándo el temporizador del propio motor se ejecuta con retraso, algo que puede ocurrir tras un reposo.
+Autor: Cristian Barallobre Rúa.
