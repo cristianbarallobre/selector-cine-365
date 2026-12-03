@@ -4,16 +4,18 @@ Aplicación de uso personal para organizar colecciones de cine. Puedes marcar pe
 
 ## Descargas
 
-La versión de este código es 9.2.34. [Releases/latest](https://github.com/cristianbarallobre/selector-cine-365/releases/latest) indica la publicación estable disponible.
+La descarga de Windows es la 9.2.35. Las de macOS y Linux corresponden a la versión de escritorio 9.2.34.
 
 | Equipo | Versión estable | Requisitos |
 | --- | --- | --- |
 | Linux x86-64 | [9.2.34 para Linux](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.34-desktop/Selector_Cine_365_Linux_x86_64_9.2.34.tar.gz) | Sesión gráfica y Chromium o Google Chrome |
-| Windows | [9.2.34 para Windows](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.34-desktop/Selector_Cine_365_Windows_9.2.34.exe) | Windows 10 u 11 de 64 bits y Microsoft Edge WebView2 Runtime |
+| Windows | [9.2.35 para Windows](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.35-windows/Selector_Cine_365_Windows_9.2.35.exe) | Windows 10 u 11 de 64 bits y Microsoft Edge WebView2 Runtime |
 | Mac con chip de Apple | [9.2.34 para Apple Silicon](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.34-desktop/Selector_Cine_365_Mac_Apple_Silicon_9.2.34.zip) | macOS 12 o posterior |
 | Mac con procesador Intel | [9.2.34 para Intel](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.34-desktop/Selector_Cine_365_Mac_Intel_9.2.34.zip) | macOS 12 o posterior |
 
 Windows, macOS y Linux comparten la interfaz de escritorio.
+
+[Publicación y suma SHA-256 de Windows 9.2.35](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.35-windows)
 
 ## Instalar o actualizar
 

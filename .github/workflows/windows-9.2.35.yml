@@ -1,0 +1,92 @@
+name: Publicar Windows 9.2.35 tras verificar el cierre
+on:
+  push:
+    branches: [release/windows-9.2.35]
+    paths: [.github/workflows/windows-9.2.35.yml]
+permissions:
+  contents: read
+jobs:
+  regression:
+    uses: ./.github/workflows/regresion-estabilidad.yml
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.27.4' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Leer versión común
+        shell: pwsh
+        run: |
+          if ((Get-Content version.go -Raw) -notmatch 'const appVersion = "([^"]+)"') { throw "Falta appVersion" }
+          "CINE_VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+      - run: go test -count=1 ./...
+      - run: go test -tags lab -count=1 ./...
+      - name: Comprobar dos pestañas reales y reanudación
+        env: { CINE_SESSION_AUDIT: "1" }
+        run: go test -count=1 -run "^TestDesktopSessionAcrossReadTimeout$" .
+      - name: Comprobar interfaz Windows en dos tamaños adicionales
+        shell: pwsh
+        run: |
+          foreach ($size in @("960,820","960,680","1600,1000")) {
+            $env:CINE_TEST_VIEWPORT=$size
+            go test -count=1 -run '^TestLabStartupHeadlessBrowser$' .
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - run: go test -run '^$' -bench 'Benchmark(LibraryActivity|DesktopCommit|ProviderCacheHit)' -benchmem -benchtime=100ms
+      - shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($f in @(Get-ChildItem scripts/test_lab*.cjs) + @(Get-Item scripts/test_beta14_desktop_dropdowns.cjs,scripts/test_windows_restore.cjs,scripts/test_txt_import_creates_list_beta14.cjs,scripts/test_desktop_save_recovery.cjs,scripts/test_durable_save.cjs,scripts/test_local_modules.cjs)) {
+            Write-Host "Prueba: $($f.Name)"
+            node $f.FullName
+            if ($LASTEXITCODE) { $failed += $f.Name }
+          }
+          if ($failed.Count -gt 0) { throw "Pruebas fallidas: $($failed -join ', ')" }
+      - run: go build -trimpath -ldflags="-H windowsgui -s -w" -o "Selector_Cine_365_Windows_${env:CINE_VERSION}.exe" .
+        env: { CGO_ENABLED: '0' }
+      - shell: pwsh
+        run: ./scripts/test_windows_window.ps1 (Resolve-Path "Selector_Cine_365_Windows_*.exe").Path
+      - name: Verificar la pérdida del primer mensaje en WebView2
+        shell: pwsh
+        run: |
+          $src=Join-Path $env:RUNNER_TEMP 'cine-reenvio'
+          $zip=Join-Path $env:RUNNER_TEMP 'cine-reenvio.zip'
+          git archive -o $zip HEAD
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          Expand-Archive -LiteralPath $zip -DestinationPath $src
+          $page=Join-Path $src plantilla.html
+          $html=[IO.File]::ReadAllText($page)
+          if(!$html.Contains('let lastNativeCloseAttempt=0;') -or !$html.Contains('const attempt=Number(match[1]);')){throw 'Falta el protocolo de cierre'}
+          [IO.File]::WriteAllText($page,$html.Replace('let lastNativeCloseAttempt=0;','let lastNativeCloseAttempt=0,dropFirstClose=true;').Replace('const attempt=Number(match[1]);','if(dropFirstClose){dropFirstClose=false;return;} const attempt=Number(match[1]);'))
+          $exe=Join-Path $env:RUNNER_TEMP 'CinePruebaMensajePerdido.exe'
+          go build -C $src -trimpath -ldflags="-H windowsgui -s -w" -o $exe .
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          ./scripts/test_windows_window.ps1 $exe
+      - uses: actions/upload-artifact@v4
+        with: { name: Windows, path: Selector_Cine_365_Windows_*.exe, if-no-files-found: error }
+  publish:
+    needs: [windows, regression]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: Windows, path: dist}
+      - name: Publicar el ejecutable comprobado y verificar la descarga
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -euo pipefail
+          tag=v9.2.35-windows
+          exe=Selector_Cine_365_Windows_9.2.35.exe
+          test "$(sed -n 's/^const appVersion = "\(.*\)"$/\1/p' version.go)" = 9.2.35
+          cd dist
+          sha256sum "$exe" > SHA256SUMS.txt
+          gh release create "$tag" "$exe" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Selector Cine 365 9.2.35 · Windows x64" --notes-file ../RELEASE_NOTES_v9_2_35_WINDOWS.md
+          mkdir comprobacion
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir comprobacion
+          (cd comprobacion && sha256sum -c SHA256SUMS.txt)
+          cmp SHA256SUMS.txt comprobacion/SHA256SUMS.txt
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false

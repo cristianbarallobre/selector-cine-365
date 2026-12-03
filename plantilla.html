@@ -2752,9 +2752,15 @@ window.cinePrepareClose=async()=>{
   return false;
  }finally{preparingClose=false;document.body.inert=false;}
 };
+let lastNativeCloseAttempt=0;
 window.chrome?.webview?.addEventListener('message',async event=>{
  const match=typeof event.data==='string'&&/^cine-prepare-close:(\d+)$/.exec(event.data);
  if(!match)return;
+ const attempt=Number(match[1]);
+ if(!Number.isSafeInteger(attempt)||attempt<lastNativeCloseAttempt)return;
+ window.chrome.webview.postMessage('cine-close-received:'+match[1]);
+ if(attempt===lastNativeCloseAttempt)return;
+ lastNativeCloseAttempt=attempt;
  const saved=await window.cinePrepareClose();
  if(saved)globalThis.cineDiagnostic?.('close_ready');
  window.chrome.webview.postMessage(saved?'cine-close-ready:'+match[1]:'cine-close-pending:'+match[1]+':'+window.cineCloseFailureDetail);

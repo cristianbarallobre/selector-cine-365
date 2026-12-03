@@ -34,6 +34,7 @@ const (
 	wmAppNavigate           = 0x8021
 	wmAppCloseResult        = 0x8022
 	wmDraftReady            = 0x8023
+	wmCloseRetry            = 0x8024
 	wsOverlappedWindow      = 0x00CF0000
 	wsClipChildren          = 0x02000000
 	wsClipSiblings          = 0x04000000
@@ -121,6 +122,9 @@ type nativeWindow struct {
 	drafts              chan string
 	draftReplies        chan string
 	closeTimer          *time.Timer
+	closeRetry          *time.Timer
+	closeReceived       bool
+	closeSent           bool
 	closeAttempt        uintptr
 	closeDetail         string
 	envVTable           callbackVTable
@@ -220,21 +224,34 @@ func nativeWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 			w.closeAttempt++
 			w.closeDetail = ""
 			attempt := w.closeAttempt
-			message := utf16Ptr(fmt.Sprintf("cine-prepare-close:%d", attempt))
-			hr := invokeCOM(w.webview, 33, ptr(unsafe.Pointer(message))) // PostWebMessageAsString
-			runtime.KeepAlive(message)
-			if badHR(hr) {
-				procPostMessage.Call(hwnd, wmAppCloseResult, 0, attempt)
-			} else {
-				w.closeTimer = time.AfterFunc(20*time.Second, func() { procPostMessage.Call(hwnd, wmAppCloseResult, 0, attempt) })
-			}
+			w.closeSent, w.closeReceived = false, false
+			w.sendCloseRequest(false)
+			w.closeRetry = time.AfterFunc(2*time.Second, func(){ procPostMessage.Call(hwnd, wmCloseRetry, 0, attempt) })
+			w.closeTimer = time.AfterFunc(20*time.Second, func(){ procPostMessage.Call(hwnd, wmAppCloseResult, 2, attempt) })
 			return 0
 		}
 		procDestroyWindow.Call(hwnd)
 		return 0
+	case wmCloseRetry:
+		if w != nil && w.closing && w.closeAttempt == lparam && !w.closeReceived {
+			w.sendCloseRequest(true)
+		}
+		return 0
 	case wmAppCloseResult:
 		if w != nil && w.closing && lparam == w.closeAttempt {
 			if w.closeTimer != nil { w.closeTimer.Stop(); w.closeTimer = nil }
+			if w.closeRetry != nil { w.closeRetry.Stop(); w.closeRetry = nil }
+			if wparam == 2 {
+				switch {
+				case w.closeReceived:
+					w.closeDetail = "La interfaz recibió la petición de cierre, pero no confirmó el resultado en 20 segundos."
+				case w.closeSent:
+					w.closeDetail = "WebView2 aceptó la petición de cierre, pero no llegó la confirmación de recepción de la interfaz."
+				default:
+					w.closeDetail = "Windows no pudo entregar a WebView2 la petición de cierre."
+				}
+				diagnosticEvent("WARN", "cierre", w.closeDetail)
+			}
 			if wparam == 1 {
 				procDestroyWindow.Call(hwnd)
 			} else {
@@ -254,6 +271,7 @@ func nativeWndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 	case wmDestroy:
 		if w != nil {
 			if w.closeTimer != nil { w.closeTimer.Stop() }
+			if w.closeRetry != nil { w.closeRetry.Stop() }
 			if w.controller != nil {
 				invokeCOM(w.controller, 24) // Close
 			}
@@ -346,6 +364,15 @@ func webviewString(object unsafe.Pointer, method uintptr, maxLength int) string 
 	}
 	return ""
 }
+// Called only on the native window thread, including the bounded retry.
+func (w *nativeWindow) sendCloseRequest(retry bool) {
+	message := utf16Ptr(fmt.Sprintf("cine-prepare-close:%d", w.closeAttempt))
+	hr := invokeCOM(w.webview, 33, ptr(unsafe.Pointer(message)))
+	runtime.KeepAlive(message)
+	if !badHR(hr) { w.closeSent = true }
+	diagnosticEvent("INFO", "cierre", fmt.Sprintf("envío intento=%d reintento=%t HRESULT=0x%08X", w.closeAttempt, retry, uint32(hr)))
+}
+
 func webMessageReceived(_ unsafe.Pointer, sender, args unsafe.Pointer) uintptr {
 	w := activeNativeWindow
 	if w == nil || args == nil || sender != w.webview {
@@ -373,9 +400,14 @@ func webMessageReceived(_ unsafe.Pointer, sender, args unsafe.Pointer) uintptr {
 	ready := fmt.Sprintf("cine-close-ready:%d", w.closeAttempt)
 	pending := fmt.Sprintf("cine-close-pending:%d", w.closeAttempt)
 	switch {
+	case message == fmt.Sprintf("cine-close-received:%d", w.closeAttempt):
+		w.closeReceived = true
+		diagnosticEvent("INFO", "cierre", fmt.Sprintf("recepción confirmada intento=%d", w.closeAttempt))
 	case message == ready:
+		diagnosticEvent("INFO", "cierre", fmt.Sprintf("cierre confirmado intento=%d", w.closeAttempt))
 		procPostMessage.Call(w.hwnd, wmAppCloseResult, 1, w.closeAttempt)
 	case message == pending || strings.HasPrefix(message, pending+":"):
+		diagnosticEvent("WARN", "cierre", fmt.Sprintf("interfaz indica cambios sin confirmar intento=%d", w.closeAttempt))
 		w.closeDetail = strings.TrimPrefix(strings.TrimPrefix(message, pending), ":")
 		procPostMessage.Call(w.hwnd, wmAppCloseResult, 0, w.closeAttempt)
 	}
