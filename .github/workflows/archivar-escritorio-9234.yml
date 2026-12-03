@@ -1,0 +1,42 @@
+name: Archivar releases sustituidas de escritorio
+on:
+  push:
+    branches: [mantenimiento/archivo-escritorio-9234]
+    paths: [.github/workflows/archivar-escritorio-9234.yml]
+permissions:
+  contents: write
+jobs:
+  archivo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conservar paquetes, notas y metadatos antes de retirar publicaciones
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=archivo-escritorio-sustituido-9.2.34
+          cd "$RUNNER_TEMP"
+          mkdir -p original comprobacion
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v9.2.34-desktop
+          gh release view v9.2.32-desktop >/dev/null
+          for pair in v9.2.31-desktop:466448491; do
+            tag=${pair%:*}; id=${pair#*:}
+            mkdir "original/$tag"
+            gh api "repos/$GH_REPO/releases/$id" > "original/$tag/release.json"
+            jq -e --arg tag "$tag" '.tag_name==$tag and .draft==false and (.assets|length)==5' "original/$tag/release.json"
+            gh api "repos/$GH_REPO/git/ref/tags/$tag" > "original/$tag/tag.json"
+            gh release download "$tag" --dir "original/$tag"
+            (cd "original/$tag"; jq -r '.assets[]|(.digest|sub("^sha256:";""))+"  "+.name' release.json | sha256sum -c -; sha256sum -c SHA256SUMS.txt)
+          done
+          tar -czf "$archive.tar.gz" -C original .
+          gh release create "$archive" "$archive.tar.gz" --draft --target "$GITHUB_SHA" --title "Archivo de escritorio anterior a 9.2.34" --notes "Paquetes originales, notas, identificadores y sumas de las publicaciones retiradas. Los tags de código se conservan."
+          gh release download "$archive" --pattern "$archive.tar.gz" --dir comprobacion
+          cmp "$archive.tar.gz" "comprobacion/$archive.tar.gz"
+          for pair in v9.2.31-desktop:466448491; do
+            tag=${pair%:*}; id=${pair#*:}
+            test "$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq .id)" = "$id"
+            gh api --method DELETE "repos/$GH_REPO/releases/$id"
+            gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null
+          done
