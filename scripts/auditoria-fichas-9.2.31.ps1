@@ -31,7 +31,17 @@ try{
   $marca=Join-Path $data 'mis_365_peliculas.txt'
   $resultado=''
   for($i=0;$i -lt 900 -and !$app.HasExited;$i++){
-   $resultado=[IO.File]::ReadAllText($marca)
+   # El editor sustituye el TXT de forma atómica mientras esta sonda lo consulta.
+   try {
+    $stream=[IO.File]::Open($marca,[IO.FileMode]::Open,[IO.FileAccess]::Read,([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+    try {
+     $reader=[IO.StreamReader]::new($stream)
+     try {$resultado=$reader.ReadToEnd()} finally {$reader.Dispose()}
+    } finally {$stream.Dispose()}
+   } catch [IO.IOException] {
+    $win32=$_.Exception.GetBaseException().HResult -band 0xffff
+    if($win32 -notin @(32,33)){throw}
+   }
    if($resultado.StartsWith('AUDITORIA-FICHAS-')){break}
    Start-Sleep -Milliseconds 100
   }
