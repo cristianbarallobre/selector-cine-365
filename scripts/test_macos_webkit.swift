@@ -10,9 +10,11 @@ final class Check: NSObject, WKNavigationDelegate {
     func waitForOptions(_ view: WKWebView, remaining: Int) {
         view.evaluateJavaScript("!!document.querySelector('#platformSelect option[value=\"Filmin\"]')") { ready, _ in
             if ready as? Bool == true {
-                view.evaluateJavaScript(self.script) { result, error in
-                    if let error = error { print(error); exit(1) }
-                    exit(result as? Bool == true ? 0 : 1)
+                view.callAsyncJavaScript(self.script, arguments: [:], in: nil, in: .page) { result in
+                    switch result {
+                    case .success(let value): exit(value as? Bool == true ? 0 : 1)
+                    case .failure(let error): print(error); exit(1)
+                    }
                 }
             } else if remaining > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.waitForOptions(view, remaining: remaining-1) }

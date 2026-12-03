@@ -1,5 +1,11 @@
 # Historial de cambios — Selector Cine 365
 
+## 9.2.33
+
+Al cambiar de búsqueda o salir de Descubrir, la interfaz cancela la petición anterior. La consulta periódica del progreso de precarga espera a que termine la anterior, incluso si el motor responde despacio.
+
+El estado de una ficha que se oculta o se muestra mientras hay una comprobación de conexión en curso se comunica al terminar esa comprobación. Esto evita que el diagnóstico siga esperando señales de una ficha que ya se ha ocultado.
+
 ## 9.2.32
 
 Al seleccionar otra película se cancela la identificación anterior. Una respuesta tardía podía abrir una ficha distinta de la seleccionada. Cada lectura del catálogo tiene un plazo de 30 segundos que incluye la descarga completa de la respuesta.

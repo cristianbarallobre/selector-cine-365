@@ -360,11 +360,15 @@ function labPrefetchLabel(status){
  control.hidden=total===0||(!status.running&&!pending&&!status.paused);
  control.textContent=status.paused?'Reanudar':'Pausar';
 }
+let labPrefetchStatusBusy=false;
 async function labPrefetchStatus(){
+ if(labPrefetchStatusBusy)return;
+ labPrefetchStatusBusy=true;
  try{
   const status=await labGet('/api/discover/prefetch');
   labPrefetchLabel(status);
  }catch(err){$('labPrefetchText').textContent='Fichas: no se pudo consultar el progreso.';}
+ finally{labPrefetchStatusBusy=false;}
 }
 async function labSendPrefetch(){
  if(!platformConfigured){labPrefetchLabel({total:0});return;}
@@ -403,7 +407,8 @@ function labResetBrowsePages(){
 }
 const labFold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const labPosterSrc=path=>'/api/discover/poster?path='+encodeURIComponent(path)+'&token='+encodeURIComponent(token);
-function labLeave(){labResolveFetch?.abort();labView.hidden=true;labNav.classList.remove('active');}
+let labBrowseFetch;
+function labLeave(){++labRequestSerial;labBrowseFetch?.abort();labResolveFetch?.abort();labView.hidden=true;labNav.classList.remove('active');}
 function labOpen(){
  for(const name of ['library','statistics','collections','instructions'])$('view-'+name).hidden=true;
  document.querySelectorAll('.top-nav [data-view]').forEach(x=>x.classList.remove('active'));
@@ -508,6 +513,8 @@ function labDiscoverFillTarget(){
  return columns*Math.max(1,Math.min(rows,Math.floor(80/columns)||1));
 }
 async function labBrowse(){
+ labBrowseFetch?.abort();
+ const controller=new AbortController();labBrowseFetch=controller;
  const stamp=++labRequestSerial,grid=$('labMoviesGrid');
  grid.replaceChildren();
  labSyncDiscoverFilters();
@@ -529,7 +536,7 @@ async function labBrowse(){
   let data=labMovieResponseCache.get(cacheKey);
   try{
    if(!data){
-    data=await labGet(path+'&page='+page);
+    data=await labGet(path+'&page='+page,controller.signal);
     if(stamp!==labRequestSerial)return;
     if(labMovieResponseCache.size>=100)labMovieResponseCache.clear();
     labMovieResponseCache.set(cacheKey,data);

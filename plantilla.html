@@ -2595,9 +2595,9 @@ $('fileInput').addEventListener('change',async e=>{const file=e.target.files?.[0
 
 let layoutResizeTimer=null;
 window.addEventListener('resize',()=>{clearTimeout(layoutResizeTimer);layoutResizeTimer=setTimeout(()=>{if(activeView==='library')renderList();else if(activeView==='statistics')renderStats();else renderCollectionControls();},100)});
-let localPingBusy=false;
+let localPingBusy=false,localPingPending=false;
 async function checkLocalConnection(){
- if(localPingBusy)return;
+ if(localPingBusy){localPingPending=true;return;}
  localPingBusy=true;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
  const state=$('localConnectionState');
@@ -2611,7 +2611,10 @@ async function checkLocalConnection(){
   if(state.hidden)globalThis.cineDiagnostic?.('local_connection_lost');
   state.hidden=false;state.textContent='⚠ Sin comunicación con el motor local. Si hay cambios pendientes, exporta una copia de emergencia.';
    if(saveNeeded){$('saveState').textContent='⚠ Guardado no confirmado · motor inaccesible';updateSaveWarning();}
- }finally{clearTimeout(timer);localPingBusy=false;}
+ }finally{
+  clearTimeout(timer);localPingBusy=false;
+  if(localPingPending){localPingPending=false;void checkLocalConnection();}
+ }
 }
 void checkLocalConnection();
 setInterval(()=>void checkLocalConnection(),12000);

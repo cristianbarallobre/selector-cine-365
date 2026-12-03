@@ -53,7 +53,7 @@ const context={
  labCard:x=>x,
  labKind:'upcoming',labQuery:'',labPage:1,labPages:1,
  labMoviePool:[],labMovieIDs:new Set(),labTMDBNextPage:1,labTMDBTotal:0,
- labMovieResponseCache:new Map(),labLastFillTarget:0,labResizeTimer:null,labRequestSerial:0,
+ labMovieResponseCache:new Map(),labLastFillTarget:0,labResizeTimer:null,labRequestSerial:0,labBrowseFetch:null,AbortController,
  labGet:async url=>{
   const match=url.match(/[?&]page=(\d+)/);
   assert.ok(match,url);
@@ -130,6 +130,15 @@ async function test(){
  assert.match(el.labDiscoverStatus.textContent,/conexión/i);
  assert.equal(el.labResultsCount.textContent,'Página 1');
 
+ const pending=[];
+ context.labGet=(url,signal)=>new Promise(resolve=>pending.push({signal,resolve}));
+ const first=context.labBrowse(),second=context.labBrowse();
+ assert.equal(pending[0].signal.aborted,true);
+ pending[1].resolve({results:[{id:7,title:'Nueva'}],total_pages:1});
+ await second;
+ pending[0].resolve({results:[{id:6,title:'Antigua'}],total_pages:1});
+ await first;
+ assert.deepEqual(grid.items.map(movie=>movie.id),[7]);
  console.log('OK: Descubrir pagina por filas completas, guarda sobrantes, navega sin pérdidas y trata errores');
 }
 test().catch(err=>{console.error(err);process.exitCode=1;});

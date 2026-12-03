@@ -1,5 +1,6 @@
 name: Regresión de cierre y persistencia de escritorio
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [main]

@@ -4,14 +4,14 @@ Aplicación de uso personal para organizar colecciones de cine. Puedes marcar pe
 
 ## Descargas
 
-La versión de este código es 9.2.32. [Releases/latest](https://github.com/cristianbarallobre/selector-cine-365/releases/latest) indica la publicación estable disponible.
+La versión de este código es 9.2.33. [Releases/latest](https://github.com/cristianbarallobre/selector-cine-365/releases/latest) indica la publicación estable disponible.
 
 | Equipo | Versión estable | Requisitos |
 | --- | --- | --- |
-| Linux x86-64 | [9.2.32 para Linux](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.32-desktop/Selector_Cine_365_Linux_x86_64_9.2.32.tar.gz) | Sesión gráfica y Chromium o Google Chrome |
-| Windows | [9.2.32 para Windows](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.32-desktop/Selector_Cine_365_Windows_9.2.32.exe) | Windows 10 u 11 de 64 bits y Microsoft Edge WebView2 Runtime |
-| Mac con chip de Apple | [9.2.32 para Apple Silicon](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.32-desktop/Selector_Cine_365_Mac_Apple_Silicon_9.2.32.zip) | macOS 12 o posterior |
-| Mac con procesador Intel | [9.2.32 para Intel](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.32-desktop/Selector_Cine_365_Mac_Intel_9.2.32.zip) | macOS 12 o posterior |
+| Linux x86-64 | [9.2.33 para Linux](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.33-desktop/Selector_Cine_365_Linux_x86_64_9.2.33.tar.gz) | Sesión gráfica y Chromium o Google Chrome |
+| Windows | [9.2.33 para Windows](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.33-desktop/Selector_Cine_365_Windows_9.2.33.exe) | Windows 10 u 11 de 64 bits y Microsoft Edge WebView2 Runtime |
+| Mac con chip de Apple | [9.2.33 para Apple Silicon](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.33-desktop/Selector_Cine_365_Mac_Apple_Silicon_9.2.33.zip) | macOS 12 o posterior |
+| Mac con procesador Intel | [9.2.33 para Intel](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.33-desktop/Selector_Cine_365_Mac_Intel_9.2.33.zip) | macOS 12 o posterior |
 
 Windows y Mac comparten la interfaz y las funciones de escritorio.
 
@@ -20,7 +20,7 @@ Windows y Mac comparten la interfaz y las funciones de escritorio.
 - **Windows.** Cierra la app anterior y abre el nuevo EXE portátil. Si falta WebView2, instala el runtime de Microsoft. SmartScreen puede mostrar un aviso al abrir la descarga.
 - **Mac.** Descomprime el ZIP de tu procesador y mueve la aplicación a **Aplicaciones**. Los paquetes tienen firma ad hoc y Apple no los ha notarizado. Verifica su origen antes de autorizar la apertura en **Privacidad y seguridad**.
 
-[Última versión de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/latest) · [Sumas SHA-256](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.32-desktop/SHA256SUMS.txt) · [Todas las publicaciones](https://github.com/cristianbarallobre/selector-cine-365/releases)
+[Última versión de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/latest) · [Sumas SHA-256](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.33-desktop/SHA256SUMS.txt) · [Todas las publicaciones](https://github.com/cristianbarallobre/selector-cine-365/releases)
 
 ## Guardado y copia adicional
 
@@ -37,10 +37,10 @@ El historial de actividad conserva hasta 10.000 movimientos confirmados de la bi
 
 ## Código y versiones anteriores
 
-El tag de escritorio identifica el código que se compiló para Windows y macOS 9.2.32. La rama principal integra el código de escritorio y la documentación; las descargas estables se identifican mediante su tag. Consulta las releases para saber qué versión está publicada. [Fuente 9.2.32](https://github.com/cristianbarallobre/selector-cine-365/tree/v9.2.32-desktop)
+El tag de escritorio identifica el código que se compiló para Windows y macOS 9.2.33. La rama principal integra el código de escritorio y la documentación; las descargas estables se identifican mediante su tag. Consulta las releases para saber qué versión está publicada. [Fuente 9.2.33](https://github.com/cristianbarallobre/selector-cine-365/tree/v9.2.33-desktop)
 
 Autor: Cristian Barallobre Rúa.
 
 La versión 9.2.29 refuerza el servidor local, conserva las copias adicionales dañadas antes de repararlas y recupera el historial únicamente cuando coincide su huella. Los cambios de lista activa no generan una nueva copia adicional si no ha cambiado su contenido.
 
-La versión 9.2.32 corrige las respuestas de fichas fuera de orden y el cierre en el navegador predeterminado de Windows.
+La versión 9.2.33 cancela las búsquedas descartadas y evita acumular consultas de progreso cuando la respuesta es lenta.

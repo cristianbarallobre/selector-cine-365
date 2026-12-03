@@ -26,11 +26,16 @@ expected=$(sed -n 's/^const appVersion = "\(.*\)"$/\1/p' version.go)
  test -n "$expected"
  test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$bundle/Contents/Info.plist")" = "$expected"
  sed "s/__CINE_EXPECTED_VERSION__/$expected/g" scripts/test_desktop_picker.js > "$work/test_desktop_picker.js"
+ { echo 'return ('; cat "$work/test_desktop_picker.js"; echo ')'; } > "$work/picker-return.js"
  for size in "960 680" "1200 820" "1600 1000"; do
    read -r width height <<< "$size"
    echo "Validando interfaz WebKit: ${width}x${height}"
-   "$work/probar-webkit" "$url" "$work/test_desktop_picker.js" "$width" "$height"
+   "$work/probar-webkit" "$url" "$work/picker-return.js" "$width" "$height"
  done
+
+cat scripts/test_catalogue_session.js > "$work/catalogue.js"
+echo 'return await exerciseCatalogue();' >> "$work/catalogue.js"
+"$work/probar-webkit" "$url" "$work/catalogue.js"
 
 # Request a normal application quit and verify the backend completed cleanup.
 swift -e 'import AppKit; guard let app = NSRunningApplication(processIdentifier: Int32(CommandLine.arguments[1])!), app.terminate() else { exit(1) }' "$pid"
@@ -39,3 +44,5 @@ if kill -0 "$pid" 2>/dev/null; then echo "El proceso continúa después del cier
 wait "$pid"
 trap - EXIT
 grep -q "pid=$pid .*perfil bloqueo liberado" "$log"
+
+grep -q "Auditoria cierre 9233" "$work/home/Library/Application Support/Selector_Cine_365/colecciones.json"
