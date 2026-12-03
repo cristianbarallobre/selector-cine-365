@@ -1,6 +1,6 @@
 # Manual de Selector Cine 365
 
-Windows y macOS 9.2.33.
+Windows y macOS 9.2.34.
 
 ## Instalar y proteger la biblioteca
 
@@ -9,7 +9,7 @@ Windows y macOS 9.2.33.
 3. En Windows abre el nuevo EXE portátil. Si el equipo lo necesita, instala WebView2 Runtime. En Mac descomprime el ZIP, lleva la app a Aplicaciones y reemplaza la anterior.
 4. Si Windows o Mac avisan sobre el editor, verifica primero que el archivo procede de la publicación oficial y comprueba su SHA-256. Los paquetes Mac llevan firma ad hoc y carecen de notarización.
 
-[Descargas de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.33-desktop)
+[Descargas de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.34-desktop)
 
 ## Biblioteca y listas
 
@@ -55,7 +55,7 @@ No se conectan cuentas ni se combinan bibliotecas automáticamente. Una carpeta 
 
 En **Mis listas → Guardado y copia adicional → Actividad reciente, historial y copias de recuperación** consulta las últimas modificaciones confirmadas. Puedes buscar por película, lista o acción, filtrar por tipo y recorrer páginas de 20 movimientos. Se conservan hasta 10.000 registros locales. Los movimientos antiguos de visionado se conservan cuando están disponibles; no se reconstruyen acciones que nunca fueron registradas. El historial se guarda físicamente en instantáneas verificadas dentro de historial_local, con un espejo de recuperación. Las exportaciones completas y las copias adicionales incluyen los movimientos. Al restaurar una copia que contiene historial, se recupera también su historial; con una copia antigua sin historial se conserva el actual.
 
-## Diagnóstico y cierre seguro (escritorio 9.2.18–9.2.33)
+## Diagnóstico y cierre seguro (escritorio 9.2.18–9.2.34)
 
 Desde 9.2.20 se conserva un borrador local de los cambios pendientes cuando puede escribirse; se ofrece recuperar copias válidas si falta o se daña la biblioteca principal. Si el guardado no se confirma, revisa los cambios pendientes, reintenta o exporta una copia JSON de emergencia. Es posible cerrar voluntariamente con advertencia de pérdida de cambios. En Mis listas → Mantenimiento → Exportar registro de diagnóstico puedes guardar los registros técnicos locales para revisar incidencias. No se envían automáticamente ni incluyen claves de acceso o contenido de listas.
 
@@ -76,3 +76,7 @@ Al seleccionar otra película se cancela la identificación anterior. Una respue
 En Windows, cuando se utiliza el navegador predeterminado del sistema, el motor inicia su cierre ordenado cinco segundos después de perder la última conexión de pestaña. Una recarga o una segunda pestaña pueden mantener la sesión abierta.
 
 El diagnóstico registra consultas de ficha que superan ocho segundos y la ausencia de señales durante 45 segundos con una ficha visible. Estas señales ayudan a investigar una incidencia nueva. La causa del bloqueo histórico sigue sin confirmarse.
+
+En el navegador predeterminado de Windows, la conexión con el motor se comparte entre pestañas mediante un trabajador del navegador. Cerrar la pestaña activa mientras otra está congelada conserva la sesión. Al salir de la última pestaña, el motor inicia su cierre ordenado.
+
+Se incluyen las correcciones de la 9.2.33 para las búsquedas descartadas, las consultas de precarga lentas y la visibilidad de fichas. El diagnóstico también indica cuándo el temporizador del propio motor se ejecuta con retraso, algo que puede ocurrir tras un reposo.

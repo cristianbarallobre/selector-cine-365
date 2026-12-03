@@ -35,6 +35,15 @@ func TestDesktopSessionAcrossReadTimeout(t *testing.T) {
 		case "/api/window/tab":
 			connections.Add(1)
 			a.serveHTTP(w, r)
+		case "/test-connected":
+			a.tabs.mu.Lock()
+			open := a.tabs.open
+			a.tabs.mu.Unlock()
+			if open == 0 {
+				w.WriteHeader(202)
+			} else {
+				w.WriteHeader(204)
+			}
 		case "/api/ping":
 			select {
 			case <-a.stopCh:
@@ -43,13 +52,14 @@ func TestDesktopSessionAcrossReadTimeout(t *testing.T) {
 			default:
 			}
 			a.serveHTTP(w, r)
-		case "/":
+		case "/", "/browser-tabs.js":
 			a.serveHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
 	})
 	srv := httptest.NewUnstartedServer(mux)
+	srv.Config.Handler = localHTTPGuard(srv.Listener.Addr().String(), mux)
 	srv.Config.ReadTimeout = 90 * time.Second
 	srv.Start()
 	defer srv.Close()
@@ -65,8 +75,8 @@ func TestDesktopSessionAcrossReadTimeout(t *testing.T) {
 	if output, err := drive.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, output)
 	}
-	if connections.Load() < 2 {
-		t.Fatal("la segunda pestaña no adquirió la conexión")
+	if connections.Load() != 1 {
+		t.Fatalf("se esperaba una conexión compartida, hubo %d", connections.Load())
 	}
 	select {
 	case <-a.stopCh:

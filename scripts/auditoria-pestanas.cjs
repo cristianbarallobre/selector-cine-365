@@ -22,16 +22,21 @@ async function main(){
   };
   const first=await open(),a=await connect(first);
   const ev=async(c,expression)=>(await c.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})).result.value;
-  const hasLease='navigator.locks.query().then(q=>q.held.some(l=>l.name==="cine-tab-lifetime"))';
-  for(let i=0;i<100&&!await ev(a,hasLease);i++)await wait(100);
-  if(!await ev(a,hasLease))throw Error('La pestaña no adquirió la conexión');
+  const ready=async c=>{
+    for(let i=0;i<100;i++){if(await ev(c,"document.readyState==='complete' && document.documentElement.hasAttribute('data-cine-browser-tab')"))return;await wait(100);}
+    throw Error('La pestaña no terminó de cargar');
+  };
+  await ready(a);
+  for(let i=0;i<100&&(await fetch(url+'/test-connected')).status!==204;i++)await wait(100);
+  if((await fetch(url+'/test-connected')).status!==204)throw Error('El navegador no estableció la conexión');
   const second=await open(),b=await connect(second);
+  await ready(b);
   await b.send('Page.setWebLifecycleState',{state:'frozen'});
-  await wait(95000);
-  await b.send('Page.setWebLifecycleState',{state:'active'});
   await close(first);
-  await wait(6500);
-  if(await ev(b,"fetch('/api/ping').then(r=>r.status)")!==204||!await ev(b,hasLease))throw Error('Se perdió la sesión al reanudar');
+  await wait(Number(process.env.CINE_SESSION_HOLD_MS)||95000);
+  if((await fetch(url+'/api/ping')).status!==204)throw Error('El motor se cerró con otra pestaña congelada');
+  await b.send('Page.setWebLifecycleState',{state:'active'});
+  if(await ev(b,"fetch('/api/ping').then(r=>r.status)")!==204)throw Error('Se perdió la sesión al reanudar');
   await close(second);a.ws.close();b.ws.close();
 }
 main().catch(e=>{console.error(e);process.exit(1);});

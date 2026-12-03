@@ -49,7 +49,7 @@ func TestBrowserTabNavigationInChromium(t *testing.T) {
 		}
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" || r.URL.Path == "/api/window/tab" {
+		if r.URL.Path == "/browser-tabs.js" || r.URL.Path == "/" || r.URL.Path == "/api/window/tab" {
 			a.serveHTTP(w, r)
 			return
 		}

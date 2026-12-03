@@ -21,7 +21,7 @@ import (
 	"unicode/utf8"
 )
 
-//go:embed plantilla.html lista_inicial.txt icon.png credit.jpg
+//go:embed plantilla.html lista_inicial.txt icon.png credit.jpg browser-tabs.js
 var resources embed.FS
 
 func countFilms(data string) int {
@@ -180,6 +180,9 @@ func (a *runningApp) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Selector-Creator", appAuthor)
 	w.Header().Set("X-Selector-Source", appSourceURL)
 	switch r.URL.Path {
+	case "/browser-tabs.js":
+		w.Header().Set("Content-Type","text/javascript; charset=utf-8")
+		http.ServeFileFS(w,r,resources,"browser-tabs.js")
 	case "/":
 		if r.Method != http.MethodGet {
 			http.Error(w, "Método no permitido", 405)
@@ -246,7 +249,14 @@ func (a *runningApp) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		a.serveBrowserTab(w,r)
 	case "/api/ping":
 		if id:=r.Header.Get("X-Cine-Session"); diagnosticEnabled.Load() && a.auth(r) && uiDraftSession.MatchString(id) {
-			a.watch.update(id,r.Header.Get("X-Cine-Detail")=="1",45*time.Second,func(){traceDetailStall("ficha visible sin señal de interfaz durante 45 s")})
+			expected:=time.Now().Add(45*time.Second).Round(0)
+			a.watch.update(id,r.Header.Get("X-Cine-Detail")=="1",45*time.Second,func(){
+				if delay:=time.Since(expected);delay>=10*time.Second{
+					diagnosticEvent("INFO","motor",fmt.Sprintf("comprobación de ficha retrasada %d s; posible reposo o pausa del motor",int64(delay/time.Second)))
+					return
+				}
+				traceDetailStall("ficha visible sin señal de interfaz durante 45 s")
+			})
 		}
 		a.pageHeartbeat.Store(true)
 		w.WriteHeader(204)

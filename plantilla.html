@@ -756,18 +756,34 @@ const $=id=>document.getElementById(id);
 const token='__ATLAS_TOKEN__';
 if(document.documentElement.hasAttribute('data-cine-browser-tab')){
  const openTab=window.fetch.bind(window);
- let live, retry, leaving=false;
- async function connect(){
+ let worker,live,retry,leaving=false;
+ async function direct(){
   if(leaving||live)return;
   const ctrl=new AbortController();live=ctrl;
-  const hold=async()=>{const response=await openTab('/api/window/tab',{method:'POST',headers:{'X-Atlas-Token':token},signal:ctrl.signal,cache:'no-store'});if(response.ok)await response.text();};
-  try{if(navigator.locks)await navigator.locks.request('cine-tab-lifetime',{signal:ctrl.signal},hold);else await hold();}
-  catch(error){if(!ctrl.signal.aborted)console.debug('Conexión de la pestaña interrumpida');}
-  finally{if(live===ctrl){live=null;if(!leaving)retry=setTimeout(connect,500);}}
+  try{
+   const response=await openTab('/api/window/tab',{method:'POST',headers:{'X-Atlas-Token':token},signal:ctrl.signal,cache:'no-store'});
+   if(response.ok)await response.text();
+  }catch(error){if(!ctrl.signal.aborted)console.debug('Conexión de la pestaña interrumpida');}
+  finally{if(live===ctrl){live=null;if(!leaving)retry=setTimeout(direct,500);}}
  }
- window.addEventListener('pagehide',()=>{leaving=true;clearTimeout(retry);live?.abort();live=null;});
- window.addEventListener('pageshow',()=>{leaving=false;void connect();});
- void connect();
+ function join(){
+  if(worker||live||leaving)return;
+  if(typeof SharedWorker==='function'){
+   try{
+    const shared=new SharedWorker('/browser-tabs.js');worker=shared;
+    shared.onerror=()=>{if(worker===shared){shared.port.close();worker=null;void direct();}};
+    shared.port.postMessage({type:'join',token});return;
+   }catch(error){worker=null;}
+  }
+  void direct();
+ }
+ window.addEventListener('pagehide',()=>{
+  leaving=true;clearTimeout(retry);
+  if(worker){worker.port.postMessage({type:'leave'});worker.port.close();worker=null;}
+  live?.abort();live=null;
+ });
+ window.addEventListener('pageshow',()=>{leaving=false;join();});
+ join();
 }
 {
  const author=document.querySelector('.creator-credit strong');
@@ -2619,6 +2635,7 @@ async function checkLocalConnection(){
 void checkLocalConnection();
 setInterval(()=>void checkLocalConnection(),12000);
 window.addEventListener('focus',()=>void checkLocalConnection());
+document.addEventListener('resume',()=>void checkLocalConnection());
 document.addEventListener('visibilitychange',()=>void checkLocalConnection());
 const detailVisibilityObserver=new MutationObserver(()=>void checkLocalConnection());
 for(const id of ['labDetailOverlay','labPersonOverlay']){const el=document.getElementById(id);if(el)detailVisibilityObserver.observe(el,{attributes:true,attributeFilter:['hidden']});}
