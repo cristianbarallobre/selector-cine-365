@@ -1,5 +1,9 @@
 # Historial de cambios — Selector Cine 365
 
+## 9.2.35 para Windows
+
+La ventana solicita acuse de recibo al iniciar el cierre. Si no llega, reenvía la petición una vez. La interfaz reconoce los mensajes duplicados sin repetir el guardado. El diagnóstico indica en qué fase faltó la confirmación. [Descargas de Windows 9.2.35](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.35-windows).
+
 ## 9.2.34
 
 En el navegador predeterminado de Windows, la conexión con el motor se comparte entre pestañas mediante un trabajador del navegador. Cerrar la pestaña activa mientras otra está congelada conserva la sesión. Al salir de la última pestaña, el motor inicia su cierre ordenado.
