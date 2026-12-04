@@ -1,0 +1,42 @@
+name: Publicar los cuatro paquetes verificados de 9.2.36
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publicar-verificada-9.2.36.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Comprobar la procedencia de los paquetes
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          tested=1fe4c0148cfd6e913d7c84728df4e3196f582168
+          git diff --exit-code "$tested" HEAD -- . ':(exclude).github/workflows/publicar-verificada-9.2.36.yml'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/47322098798/jobs" |
+            jq -e --arg sha "$tested" '[.jobs[] | select(.name == "regression / ciclo-windows" or .name == "regression / almacenamiento-linux" or .name == "windows" or .name == "linux" or .name == "manuals" or .name == "mac (macos-15-intel, amd64, Intel)")] | length == 6 and all(.[]; .conclusion == "success" and .head_sha == $sha)'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47322098798
+          path: ${{ runner.temp }}/cine-artifacts
+      - name: Incorporar el ZIP público probado en un Mac ARM
+        run: |
+          set -euo pipefail
+          package=Selector_Cine_365_Mac_Apple_Silicon_9.2.36.zip
+          target="$RUNNER_TEMP/cine-artifacts/Mac_Apple_Silicon"
+          mkdir -p "$target"
+          git fetch origin 2c309ea41601967208fbf72abd8bdec0786a6366
+          git show "2c309ea41601967208fbf72abd8bdec0786a6366:verificacion/$package" > "$target/$package"
+          echo "037b6cca6531f5f6740c13e8090adc60422d88024f277db0c8479b8f81b07eba  $target/$package" | sha256sum -c -
+      - name: Publicar tras verificar versiones, archivos y sumas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ROOT: ${{ runner.temp }}/cine-artifacts
+        run: bash scripts/publish_desktop_9_2_36.sh
