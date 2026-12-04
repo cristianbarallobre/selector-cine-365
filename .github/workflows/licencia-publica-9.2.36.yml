@@ -1,0 +1,35 @@
+name: Adjuntar licencia y fuente pública 9.2.36
+on:
+  push:
+    branches: [publicacion/licencia-publica-9.2.36]
+    paths: [.github/workflows/licencia-publica-9.2.36.yml]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3e23c5691e1fc4722174f93d56071a712cbdaa2e
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v9.2.36-desktop
+          test "$(git rev-parse "$tag^{commit}")" = "787ee927796b3d8f324dafb2a5eeda2a9ff237cd"
+          git diff --exit-code "$tag" HEAD -- . ':(exclude)LICENSE' ':(exclude)AUTORIA.md' ':(exclude)README.md'
+          git archive --format=zip --prefix=Selector-Cine-365-publica-9.2.36/ -o "Selector-Cine-365-fuente-publica-9.2.36.zip" HEAD
+          unzip -tq "Selector-Cine-365-fuente-publica-9.2.36.zip"
+          gh release upload "$tag" LICENSE "Selector-Cine-365-fuente-publica-9.2.36.zip"
+          gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/notas.md"
+          cat >> "$RUNNER_TEMP/notas.md" <<'NOTAS'
+
+          ## Licencia de la edición pública
+
+          © 2026 Cristian Barallobre Rúa. El código propio y los binarios de esta edición se distribuyen bajo la GNU General Public License, versión 3 exclusivamente (GPL-3.0-only). Los materiales de terceros conservan sus propias condiciones.
+
+          [Descargar el código fuente correspondiente con su licencia](https://github.com/cristianbarallobre/selector-cine-365/releases/download/v9.2.36-desktop/Selector-Cine-365-fuente-publica-9.2.36.zip) · [Leer la licencia GPLv3](https://github.com/cristianbarallobre/selector-cine-365/blob/3e23c5691e1fc4722174f93d56071a712cbdaa2e/LICENSE)
+          NOTAS
+          gh release edit "$tag" --notes-file "$RUNNER_TEMP/notas.md"
