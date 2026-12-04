@@ -50,3 +50,7 @@ La 9.2.32 se conserva como [descarga de respaldo](https://github.com/cristianbar
 La versión 9.2.34 mantiene la sesión al cerrar una pestaña si otra sigue congelada en el navegador predeterminado de Windows.
 
 Autor: Cristian Barallobre Rúa.
+
+## Licencia de la edición pública
+
+Cristian Barallobre Rúa concede el uso, la copia, la modificación y la distribución del software propio de la edición pública de Selector Cine 365 bajo la **GNU General Public License, versión 3 exclusivamente** (`GPL-3.0-only`). Esta licencia se aplica expresamente al código y a los binarios de la versión **9.2.36 de escritorio**, etiqueta `v9.2.36-desktop` (commit `787ee927796b3d8f324dafb2a5eeda2a9ff237cd`). El programa se distribuye sin garantía, en los términos de la [licencia completa](LICENSE). Los datos, imágenes, marcas y demás materiales de terceros conservan sus propias condiciones.
