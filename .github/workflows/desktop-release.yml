@@ -1,4 +1,4 @@
-name: Escritorio 9.2.34 · Windows, macOS y Linux
+name: Escritorio 9.2.36 · Windows, macOS y Linux
 on:
   push:
     branches: [main]
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: selector-cine-desktop-9.2.34-integration
+  group: selector-cine-desktop-9.2.36-integration
   cancel-in-progress: true
 jobs:
   regression:
@@ -105,7 +105,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends xvfb openbox wmctrl
           xvfb-run -a bash scripts/test_linux_window.sh ./Selector_Cine_365
-          tar -czf Selector_Cine_365_Linux_x86_64_9.2.34.tar.gz Selector_Cine_365
+          tar -czf Selector_Cine_365_Linux_x86_64_9.2.36.tar.gz Selector_Cine_365
       - uses: actions/upload-artifact@v4
         with: { name: Linux, path: Selector_Cine_365_Linux_*.tar.gz, if-no-files-found: error }
   manuals:
@@ -149,4 +149,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
           ARTIFACT_ROOT: ${{ runner.temp }}/cine-artifacts
-        run: bash scripts/publish_desktop_9_2_34.sh
+        run: bash scripts/publish_desktop_9_2_36.sh

@@ -1,5 +1,9 @@
 # Historial de cambios — Selector Cine 365
 
+## 9.2.36 para escritorio
+
+Al añadir desde Descubrir una película que ya figura como vista en otra lista, la nueva lista conserva la marca de vista. La ficha muestra el estado que se guardará.
+
 ## 9.2.35 para Windows
 
 La ventana solicita acuse de recibo al iniciar el cierre. Si no llega, reenvía la petición una vez. La interfaz reconoce los mensajes duplicados sin repetir el guardado. El diagnóstico indica en qué fase faltó la confirmación. [Descargas de Windows 9.2.35](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.35-windows).

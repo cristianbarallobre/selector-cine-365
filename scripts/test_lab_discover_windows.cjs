@@ -16,7 +16,6 @@ assert.match(other,/\/\/go:build !windows/);
 assert.match(core,/out = injectLabDiscovery\(out\)/);
 assert.doesNotMatch(windows,/if !appIsLab/,'También disponible en Windows estable');
 assert.match(ui,/syncActiveText\(\)/,'Debe guardar el texto activo antes de añadir');
-assert.match(ui,/if\(existing\)/,'Debe evitar duplicados');
 assert.match(ui,/scheduleSave\(\)/,'Debe guardar mediante el flujo normal');
 assert.match(ui,/labDetailOverlay\.hidden=true/,'Debe cerrar la ficha');
 assert.match(ui,/#labDetailPlaceholder\[hidden\]\s*\{\s*display\s*:\s*none\s*!important\s*\}/,'El marcador de carátula debe desaparecer al activar hidden');
@@ -177,4 +176,32 @@ assert.equal(holders.labDetailMemberships.children.length,1);
 assert.match(holders.labDetailMemberships.children[0].textContent,/Comprobando/);
 console.log('OK: ficha muestra pertenencias y Favoritos, detecta alias TMDB, bloquea duplicados y actualiza lista elegida');
 
+const destination={id:'listNew',name:'Nueva',text:''};
+holders.labDetailNote=new MembershipElement();
+let saves=0;
+Object.assign(membershipCtx,{
+ libraryState:{lists:[destination],active_id:destination.id,tmdb_overrides:{}},
+ identityMap:new Map(),virtualMode:false,rawText:'',
+ syncActiveText(){},labHydrateAddedMovie(){},update(){},renderCollectionControls(){},scheduleSave(){saves++;}
+});
+const addStart=js.indexOf('function labAddCurrentMovie(){');
+vm.runInContext(js.slice(addStart,js.indexOf("$('labDetailAdd').addEventListener",addStart)),membershipCtx);
+for(const watched of [true,false]){
+ destination.text='';
+ membershipCtx.filmMembershipIndex=()=>({rows:[
+  {_lists:memberships.slice(0,2),checked:watched},
+  ...(destination.text?[{_lists:[{...memberships[0],id:destination.id}],checked:watched}]:[])
+ ]});
+ membershipCtx.labUpdateDetailAddState();
+ assert.match(holders.labDetailAdd.textContent,watched?/vista/:/pendiente/);
+ const previousSaves=saves;
+ membershipCtx.labAddCurrentMovie();
+ const expected=(watched?'☑ ':'☐ ')+movie.title+' (2026)';
+ assert.equal(destination.text,expected);
+ assert.equal(membershipCtx.rawText,expected);
+ assert.match(holders.labDetailNote.textContent,watched?/como vista/:/como pendiente/);
+ membershipCtx.labAddCurrentMovie();
+ assert.equal(destination.text,expected);
+ assert.equal(saves,previousSaves+1);
+}
 console.log('OK: sintaxis, aislamiento Windows y seguridad básica de Descubrir LAB');

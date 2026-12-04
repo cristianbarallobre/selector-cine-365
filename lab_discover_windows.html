@@ -271,7 +271,7 @@ body.lab-crosspage-dragging,body.lab-crosspage-dragging *{user-select:none!impor
           <label for="labAddList">Añadir a la lista
             <select id="labAddList"></select>
           </label>
-          <button class="lab-detail-add" type="button" id="labDetailAdd" disabled>＋ Añadir pendiente</button>
+          <button class="lab-detail-add" type="button" id="labDetailAdd" disabled>＋ Añadir a la lista</button>
         </div>
         <p class="lab-detail-note" id="labDetailNote" aria-live="polite"></p>
       </div>
@@ -898,8 +898,8 @@ function labMovieMemberships(movie){
    const byID=id>0&&confirmed===id;
    const byTitle=titles.has(labFold(film.title))&&
      (!film.year||!year||String(film.year)===year);
-   if(!byID&&!byTitle)continue;
-   found.set(membership.id,membership);
+   if(id&&confirmed){if(!byID)continue;}else if(!byTitle)continue;
+   found.set(membership.id,{...membership,checked:Boolean(row.checked||found.get(membership.id)?.checked)});
   }
  }
  return [...found.values()].sort((a,b)=>a.n-b.n);
@@ -936,10 +936,12 @@ function labRenderDetailMemberships(movie){
 function labUpdateDetailAddState(){
  const button=$('labDetailAdd'),movie=labCurrentMovie;
  if(!movie){button.disabled=true;return;}
- const already=labMovieMemberships(movie).some(entry=>entry.id===$('labAddList').value);
+ const memberships=labMovieMemberships(movie);
+ const watched=memberships.some(entry=>entry.checked);
+ const already=memberships.some(entry=>entry.id===$('labAddList').value);
  button.disabled=already;
- button.textContent=already?'✓ Ya está en esta lista':'＋ Añadir pendiente';
- button.title=already?'Esta película ya está en la lista seleccionada.':'Añadir la película como pendiente a esta lista.';
+ button.textContent=already?'✓ Ya está en esta lista':watched?'＋ Añadir como vista':'＋ Añadir pendiente';
+ button.title=already?'Esta película ya está en la lista seleccionada.':'Añadir la película como '+(watched?'vista':'pendiente')+' a esta lista.';
 }
 $('labAddList').addEventListener('change',labUpdateDetailAddState);
 function labRenderAvailability(m){
@@ -1091,15 +1093,13 @@ function labAddCurrentMovie(){
  }
  syncActiveText();
  const identity=filmKey({title,year}),known=libraryState.tmdb_overrides||{};
- const existing=parse(dst.text).entries.some(f=>{
-  const fid=knownTMDB(f)||known[filmKey(f)]||0;
-  return Number(fid)===Number(movie.id)||labFold(f.title)===labFold(title)&&(!f.year||!year||f.year===year);
- });
- if(existing){
+ const memberships=labMovieMemberships(movie);
+ if(memberships.some(entry=>entry.id===dst.id)){
   labRenderDetailMemberships(movie);labUpdateDetailAddState();
   $('labDetailNote').textContent='Esta película ya existe en «'+dst.name+'». No se ha duplicado.';return;
  }
- const line='☐ '+title+(year?' ('+year+')':'');
+ const watched=memberships.some(entry=>entry.checked);
+ const line=(watched?'☑ ':'☐ ')+title+(year?' ('+year+')':'');
  const joined=dst.text.trimEnd()+(dst.text.trim()?'\n':'')+line;
  if(joined.length>900000||Object.keys(known).length>=9999){$('labDetailNote').textContent='La lista o el catálogo de identidades ha alcanzado su límite.';return;}
  dst.text=joined;
@@ -1109,7 +1109,7 @@ function labAddCurrentMovie(){
  labHydrateAddedMovie(movie,{title,year});
  update();renderCollectionControls();scheduleSave();
  labRenderDetailMemberships(movie);labUpdateDetailAddState();
- $('labDetailNote').textContent='✓ Añadida como pendiente a «'+dst.name+'». Guardando…';
+ $('labDetailNote').textContent='✓ Añadida como '+(watched?'vista':'pendiente')+' a «'+dst.name+'». Guardando…';
 }
 $('labDetailAdd').addEventListener('click',labAddCurrentMovie);
 // El título, la imagen y el resto de la fila no abren fichas.
