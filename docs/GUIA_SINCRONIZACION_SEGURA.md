@@ -1,6 +1,6 @@
 # Guardado y recuperación de Selector Cine 365
 
-Escritorio 9.2.34 para Windows, macOS y Linux.
+Escritorio 9.2.36 para Windows, macOS y Linux.
 
 ## Guardado principal y copia opcional
 

@@ -1,6 +1,6 @@
 # Manual de Selector Cine 365
 
-Escritorio 9.2.34 para Windows, macOS y Linux.
+Escritorio 9.2.36 para Windows, macOS y Linux.
 
 ## Instalar y proteger la biblioteca
 
@@ -10,7 +10,7 @@ Escritorio 9.2.34 para Windows, macOS y Linux.
 4. En Linux x86-64, extrae el `.tar.gz` y abre `./Selector_Cine_365` en una sesión gráfica con Chromium o Google Chrome instalado.
 5. Si Windows o Mac avisan sobre el editor, verifica primero que el archivo procede de la publicación oficial y comprueba su SHA-256. Los paquetes Mac llevan firma ad hoc y carecen de notarización.
 
-[Descargas de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.34-desktop)
+[Descargas de escritorio](https://github.com/cristianbarallobre/selector-cine-365/releases/tag/v9.2.36-desktop)
 
 ## Biblioteca y listas
 
@@ -47,7 +47,7 @@ Configura una clave de TMDB en la app si quieres carteles, disponibilidad en Esp
 
 Al cambiar de búsqueda o salir de Descubrir, la app cancela la consulta anterior. Si la lectura de la ficha supera 30 segundos, puedes reintentarlo. La consulta del progreso de precarga espera a que termine la anterior.
 
-Al añadir una película desde Descubrir, Biblioteca reutiliza la ficha y el cartel de TMDB guardados localmente. Al borrar una búsqueda de Descubrir, se recuperan la categoría, la página y el filtro de género anteriores.
+Si una película ya está vista en otra lista, al añadirla desde Descubrir se guarda como vista en la lista de destino. Al añadir una película desde Descubrir, Biblioteca reutiliza la ficha y el cartel de TMDB guardados localmente. Al borrar una búsqueda de Descubrir, se recuperan la categoría, la página y el filtro de género anteriores.
 
 Si la app ha elegido otra película, abre **Identificar película en TMDB** y pega su ID numérico o su enlace. Si los años difieren, verifica el título y pulsa **Guardar de todos modos** si la ficha es correcta. El año de tu lista se conserva. **Volver a búsqueda automática** retira la identificación manual.
 

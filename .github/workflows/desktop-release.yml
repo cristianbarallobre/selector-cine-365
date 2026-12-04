@@ -2,7 +2,7 @@ name: Escritorio 9.2.36 · Windows, macOS y Linux
 on:
   push:
     branches: [main]
-    paths: [version.go, window_windows.go, macos_view_darwin.m, .github/workflows/desktop-release.yml]
+    paths: [docs/MANUAL_COMPLETO_SELECTOR_CINE_365.md, docs/GUIA_SINCRONIZACION_SEGURA.md, version.go, window_windows.go, macos_view_darwin.m, .github/workflows/desktop-release.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -62,7 +62,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15, arch: arm64, label: Apple_Silicon}
+          - {runner: macos-26, arch: arm64, label: Apple_Silicon}
           - {runner: macos-15-intel, arch: amd64, label: Intel}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
